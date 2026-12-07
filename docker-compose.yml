@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: builder
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env}
+      POSTGRES_DB: builder
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U builder"]
+      interval: 5s
+      retries: 20
+
+  server:
+    build: { context: ., dockerfile: docker/server.Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://builder:${DB_PASSWORD}@db:5432/builder
+      JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET di .env}
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:?isi SECRET_ENCRYPTION_KEY di .env}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:4000}
+      AVAILABLE_SDKS: ${AVAILABLE_SDKS:-58}
+      HTTP_TEST_ALLOW_PRIVATE: ${HTTP_TEST_ALLOW_PRIVATE:-false}
+      IOS_ENABLED: ${IOS_ENABLED:-false}
+      ARTIFACT_DIR: /data/artifacts
+    volumes:
+      - artifacts:/data/artifacts
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args: { API_INTERNAL_URL: http://server:4000 }
+    restart: unless-stopped
+    depends_on: [server]
+    ports:
+      - "3000:3000"
+
+  worker:
+    profiles: [build]
+    build:
+      context: .
+      dockerfile: docker/worker-build.Dockerfile
+      args: { INSTALL_ANDROID_SDK: "${INSTALL_ANDROID_SDK:-false}" }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://builder:${DB_PASSWORD}@db:5432/builder
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:4000}
+      GRADLE_MEMORY: ${GRADLE_MEMORY:-3g}
+    volumes:
+      - artifacts:/data/artifacts
+      - gradle-cache:/root/.gradle
+      - android-sdk:/opt/android-sdk
+
+volumes:
+  db-data:
+  artifacts:
+  gradle-cache:
+  android-sdk:

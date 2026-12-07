@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+**/.next
+**/.expo
+**/*.tsbuildinfo
+.git
+.env
+data
+apps/runtime-app/android
+apps/runtime-app/ios
+apps/web/public/ionicons

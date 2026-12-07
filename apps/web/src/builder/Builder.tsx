@@ -1,0 +1,442 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { CATALOG, NODE_TYPES, entryOf, validateSchema, type AppSchema, type Node, type NodeType } from "@builder/schema";
+import { sampleSource } from "./data";
+import { DataPanel } from "./DataPanel";
+import { Icon, Ion, type IconName } from "./icons";
+import { Inspector } from "./Inspector";
+import { Layers } from "./Layers";
+import { CATEGORY_LABEL, META } from "./meta";
+import { newScreen, PagesPanel } from "./PagesPanel";
+import { EdContext, MIME, paletteOf, PNode } from "./Preview";
+import { getAt, moveSibling, place, removeAt, replaceAt, type Path, type Target } from "./tree";
+
+type Props = { value: AppSchema; tablet?: boolean; onSave(s: AppSchema): Promise<boolean> };
+type Panel = "insert" | "layers" | "screens" | "data";
+type Payload = { kind: "new"; type: NodeType } | { kind: "move"; path: Path };
+
+const PANELS: { id: Panel; label: string; icon: IconName }[] = [
+  { id: "insert", label: "Insert", icon: "insert" },
+  { id: "layers", label: "Layers", icon: "layers" },
+  { id: "screens", label: "Screens and app", icon: "pages" },
+  { id: "data", label: "Data", icon: "database" },
+];
+const HISTORY = 80;
+const DEVICES = { phone: { w: 390, h: 844 }, tablet: { w: 820, h: 1180 } };
+const ZOOMS = [0.5, 0.75, 1];
+const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+const store = {
+  get: (k: string) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k: string, v: string) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {}
+  },
+};
+
+export function Builder({ value, tablet: tabletDefault = false, onSave }: Props) {
+  const [draft, setDraft] = useState<AppSchema>(value);
+  const [dirty, setDirty] = useState(false);
+  const [screenIdx, setScreenIdx] = useState(0);
+  const [selected, setSelected] = useState<Path | null>(null);
+  const [panel, setPanel] = useState<Panel | null>("insert");
+  const [drawerW, setDrawerW] = useState(272);
+  const [resizing, setResizing] = useState(false);
+  const [tablet, setTablet] = useState(tabletDefault);
+  const [zoom, setZoom] = useState(1);
+  const [dragging, setDragging] = useState(false);
+  const [query, setQuery] = useState("");
+  const [saving, setSaving] = useState(false);
+  const past = useRef<AppSchema[]>([]);
+  const future = useRef<AppSchema[]>([]);
+
+  useEffect(() => {
+    const w = Number(store.get("builder.drawer.w"));
+    if (w >= 220 && w <= 480) setDrawerW(w);
+    const p = store.get("builder.drawer.panel");
+    if (p === "none") setPanel(null);
+    else if (PANELS.some((x) => x.id === p)) setPanel(p as Panel);
+  }, []);
+
+  useEffect(() => {
+    if (!dirty) setDraft(value);
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirty) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const idx = Math.min(screenIdx, draft.screens.length - 1);
+  const screen = draft.screens[idx];
+  const root = screen.root;
+  const selectedNode = selected ? getAt(root, selected) : undefined;
+  const parentNode = selected && selected.length ? getAt(root, selected.slice(0, -1)) : undefined;
+  const check = useMemo(() => validateSchema(draft), [draft]);
+
+  const commit = useCallback(
+    (next: AppSchema) => {
+      past.current = [...past.current.slice(-HISTORY), draft];
+      future.current = [];
+      setDraft(next);
+      setDirty(true);
+    },
+    [draft],
+  );
+
+  const withRoot = (schema: AppSchema, r: Node): AppSchema => ({ ...schema, screens: schema.screens.map((s, i) => (i === idx ? { ...s, root: r } : s)) });
+
+  const undo = () => {
+    const prev = past.current.pop();
+    if (!prev) return;
+    future.current.push(draft);
+    setDraft(prev);
+    setDirty(true);
+  };
+  const redo = () => {
+    const next = future.current.pop();
+    if (!next) return;
+    past.current.push(draft);
+    setDraft(next);
+    setDirty(true);
+  };
+
+  const apply = (payload: Payload, target: Target) => {
+    let schema = draft;
+    let node: Node;
+    let from: Path | undefined;
+    if (payload.kind === "new") {
+      let source = schema.dataSources[0];
+      if (entryOf(payload.type).needsSource && !source) {
+        source = sampleSource();
+        schema = { ...schema, dataSources: [...schema.dataSources, source] };
+      }
+      node = META[payload.type].make({ source });
+    } else {
+      from = payload.path;
+      const n = getAt(root, from);
+      if (!n) return;
+      node = n;
+    }
+    const r = place(root, target, node, from);
+    if (!r) return;
+    commit(withRoot(schema, r.root));
+    setSelected(r.path);
+  };
+
+  const drop = (e: DragEvent, target: Target) => {
+    setDragging(false);
+    const raw = e.dataTransfer.getData(MIME);
+    if (raw) apply(JSON.parse(raw) as Payload, target);
+  };
+
+  const addByClick = (type: NodeType) => {
+    const sel = selected ? getAt(root, selected) : undefined;
+    let target: Target = { kind: "insert", parent: [], index: root.children?.length ?? 0 };
+    if (sel && selected) {
+      const last = selected[selected.length - 1];
+      if (sel.type === "list" && !sel.item) target = { kind: "item", list: selected };
+      else if (entryOf(sel.type).container) target = { kind: "insert", parent: selected, index: sel.children?.length ?? 0 };
+      else if (typeof last === "number") target = { kind: "insert", parent: selected.slice(0, -1), index: last + 1 };
+    }
+    apply({ kind: "new", type }, target);
+  };
+
+  const removeSelected = () => {
+    if (!selected?.length) return;
+    commit(withRoot(draft, removeAt(root, selected)));
+    setSelected(selected.length > 1 && typeof selected[selected.length - 1] === "number" ? selected.slice(0, -1) : null);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e.target)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (mod && k === "y") {
+        e.preventDefault();
+        redo();
+      } else if (mod && k === "s") {
+        e.preventDefault();
+        if (check.ok && dirty) save();
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selected?.length) {
+        e.preventDefault();
+        removeSelected();
+      } else if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  useEffect(() => {
+    if (!resizing) return;
+    const move = (e: MouseEvent) => {
+      const w = Math.min(480, Math.max(220, e.clientX - (document.querySelector(".bld")?.getBoundingClientRect().left ?? 0) - 44));
+      setDrawerW(w);
+    };
+    const up = () => {
+      setResizing(false);
+      store.set("builder.drawer.w", String(drawerW));
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+    return () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+    };
+  }, [resizing, drawerW]);
+
+  const save = async () => {
+    setSaving(true);
+    const ok = await onSave(draft);
+    setSaving(false);
+    if (ok) setDirty(false);
+  };
+
+  const togglePanel = (p: Panel) => {
+    const next = panel === p ? null : p;
+    setPanel(next);
+    store.set("builder.drawer.panel", next ?? "none");
+  };
+
+  const goScreen = (i: number) => {
+    setScreenIdx(i);
+    setSelected(null);
+  };
+
+  const pal = paletteOf(draft);
+  const tabs = draft.app.navigation?.type === "tabs" ? draft.app.navigation.tabs ?? [] : [];
+  const inTabs = tabs.includes(screen.id);
+  const device = tablet ? DEVICES.tablet : DEVICES.phone;
+  const q = query.trim().toLowerCase();
+  const byCat = NODE_TYPES.filter((t) => !q || `${CATALOG[t].label} ${META[t].desc} ${t}`.toLowerCase().includes(q)).reduce<Record<string, NodeType[]>>((acc, t) => {
+    (acc[CATALOG[t].category] ??= []).push(t);
+    return acc;
+  }, {});
+
+  return (
+    <EdContext.Provider value={{ schema: draft, pal, tablet, selected, select: setSelected, dragging, setDragging, drop }}>
+      <div className="bld" style={{ gridTemplateColumns: panel ? `44px ${drawerW}px minmax(0, 1fr) 296px` : "44px minmax(0, 1fr) 296px" }}>
+        <nav className="rail" aria-label="Builder panels">
+          {PANELS.map((p) => (
+            <button key={p.id} className={panel === p.id ? "active" : ""} title={p.label} aria-label={p.label} aria-pressed={panel === p.id} onClick={() => togglePanel(p.id)}>
+              <Icon name={p.icon} size={18} />
+            </button>
+          ))}
+        </nav>
+
+        <aside className="drawer" style={{ display: panel ? "flex" : "none" }}>
+          <div className="drawer-head">
+            <b>{PANELS.find((p) => p.id === panel)?.label}</b>
+            <button className="quiet icon" title="Close panel" aria-label="Close panel" onClick={() => panel && togglePanel(panel)}>
+              <Icon name="close" size={15} />
+            </button>
+          </div>
+          <div className="drawer-body">
+            {panel === "insert" ? (
+              <>
+                <div className="search">
+                  <Icon name="search" size={15} />
+                  <input placeholder="Find a component" aria-label="Find a component" value={query} onChange={(e) => setQuery(e.target.value)} />
+                </div>
+                {Object.entries(byCat).map(([cat, types]) => (
+                  <div key={cat}>
+                    <div className="group-title">{CATEGORY_LABEL[cat] ?? cat}</div>
+                    <div className="palette">
+                      {types.map((t) => (
+                        <button
+                          key={t}
+                          className="pal-item"
+                          draggable
+                          title={`${META[t].desc}. Drag onto the screen, or click to add below the selection.`}
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData(MIME, JSON.stringify({ kind: "new", type: t } satisfies Payload));
+                            e.dataTransfer.effectAllowed = "copy";
+                            setDragging(true);
+                          }}
+                          onDragEnd={() => setDragging(false)}
+                          onClick={() => addByClick(t)}
+                        >
+                          <Icon name={META[t].icon} size={18} />
+                          <b>{CATALOG[t].label}</b>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                {!Object.keys(byCat).length ? <p className="small muted">No component matches “{query}”.</p> : null}
+              </>
+            ) : null}
+            {panel === "layers" ? <Layers root={root} selected={selected} onSelect={setSelected} /> : null}
+            {panel === "screens" ? <PagesPanel schema={draft} screenIdx={idx} onChange={commit} onScreen={goScreen} /> : null}
+            {panel === "data" ? <DataPanel schema={draft} onChange={commit} /> : null}
+          </div>
+          <div className={`resizer${resizing ? " on" : ""}`} onMouseDown={() => setResizing(true)} role="separator" aria-orientation="vertical" aria-label="Resize panel" />
+        </aside>
+
+        <section className="stage-wrap">
+          <div className="toolbar">
+            <div className="screens" role="tablist" aria-label="Screens">
+              {draft.screens.map((s, i) => (
+                <button key={s.id} role="tab" aria-selected={i === idx} className={i === idx ? "active" : ""} onClick={() => goScreen(i)}>
+                  {s.title}
+                </button>
+              ))}
+              <button
+                title="Add screen"
+                aria-label="Add screen"
+                onClick={() => {
+                  commit({ ...draft, screens: [...draft.screens, newScreen(draft)] });
+                  goScreen(draft.screens.length);
+                }}
+              >
+                <Icon name="plus" size={15} />
+              </button>
+            </div>
+            <span style={{ flex: 1 }} />
+            <button className="quiet icon" title="Undo (Ctrl+Z)" aria-label="Undo" disabled={!past.current.length} onClick={undo}><Icon name="undo" size={16} /></button>
+            <button className="quiet icon" title="Redo (Ctrl+Y)" aria-label="Redo" disabled={!future.current.length} onClick={redo}><Icon name="redo" size={16} /></button>
+            <span className="tool-sep" />
+            <div className="seg">
+              <button className={!tablet ? "on" : ""} title="Phone" aria-label="Phone" onClick={() => setTablet(false)}><Icon name="phone" size={15} /></button>
+              <button className={tablet ? "on" : ""} title="Tablet" aria-label="Tablet" onClick={() => setTablet(true)}><Icon name="tablet" size={15} /></button>
+            </div>
+            <select value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Zoom" style={{ width: 74 }}>
+              {ZOOMS.map((z) => <option key={z} value={z}>{z * 100}%</option>)}
+            </select>
+            <span className="tool-sep" />
+            <details className="status">
+              <summary>
+                {check.ok ? (
+                  <><Icon name="check" size={14} /> {dirty ? "Unsaved changes" : "Saved"}</>
+                ) : (
+                  <span className="bad" style={{ display: "inline-flex", gap: 5, alignItems: "center" }}><Icon name="alert" size={14} /> {check.issues.length} to fix</span>
+                )}
+              </summary>
+              {!check.ok ? (
+                <div className="issues">
+                  {check.issues.slice(0, 12).map((i) => (
+                    <div key={`${i.path}${i.message}`}>{i.message} <code>{i.path}</code></div>
+                  ))}
+                </div>
+              ) : null}
+            </details>
+            <button disabled={!check.ok || saving || !dirty} onClick={save} title="Save (Ctrl+S)">{saving ? "Saving…" : "Save"}</button>
+          </div>
+
+          <div className="stage" onClick={() => setSelected(null)}>
+            <div className="stage-inner">
+              <div className={`device${tablet ? " tablet" : ""}`} style={{ width: device.w, transform: `scale(${zoom})`, marginBottom: (zoom - 1) * device.h }}>
+                <div className="device-label">
+                  <span>{tablet ? "Tablet" : "Phone"}</span>
+                  <span>{device.w} × {device.h}</span>
+                </div>
+                <div className="device-frame">
+                  <div className="screen" style={{ height: device.h, background: pal.bg, color: pal.text }}>
+                    <div className="screen-status" style={{ background: pal.surface, color: pal.text }}>
+                      <span>9:41</span>
+                      <span aria-hidden>▂▄▆ ▮</span>
+                    </div>
+                    <div className="screen-head" style={{ background: pal.surface, borderColor: pal.border, color: pal.text }}>
+                      {!inTabs && screen.id !== draft.app.initialScreen ? <Icon name="back" size={18} /> : null}
+                      {screen.title}
+                    </div>
+                    <div className="screen-body">
+                      <PNode node={root} path={[]} ctx={{ params: {} }} live />
+                    </div>
+                    {tabs.length ? (
+                      <div className="screen-tabs" style={{ background: pal.surface, borderColor: pal.border }}>
+                        {(() => {
+                          const center = draft.app.navigation?.centerButton;
+                          const buttons = tabs.map((id) => {
+                            const s = draft.screens.find((x) => x.id === id);
+                            if (!s) return null;
+                            const i = draft.screens.indexOf(s);
+                            return (
+                              <button
+                                key={id}
+                                style={{ color: i === idx ? pal.primary : pal.muted }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  goScreen(i);
+                                }}
+                              >
+                                <Ion name={s.icon ?? "ellipse-outline"} size={22} />
+                                {s.title}
+                              </button>
+                            );
+                          });
+                          if (!center) return buttons;
+                          const half = Math.ceil(buttons.length / 2);
+                          return [
+                            ...buttons.slice(0, half),
+                            <span key="__center" className="tab-fab-slot">
+                              <span className="tab-fab" style={{ background: pal.primary, borderColor: pal.surface }} title={center.label ?? "Center button"}>
+                                <Ion name={center.icon} size={28} color="#fff" />
+                              </span>
+                            </span>,
+                            ...buttons.slice(half),
+                          ];
+                        })()}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside className="inspector" aria-label="Inspector">
+          {selectedNode && selected ? (
+            <Inspector
+              schema={draft}
+              node={selectedNode}
+              parent={parentNode}
+              isRoot={selected.length === 0}
+              onChange={(n) => commit(withRoot(draft, replaceAt(root, selected, n)))}
+              onRemove={removeSelected}
+              onMove={(d) => {
+                const r = moveSibling(root, selected, d);
+                if (r) {
+                  commit(withRoot(draft, r.root));
+                  setSelected(r.path);
+                }
+              }}
+              onDuplicate={() => {
+                const last = selected[selected.length - 1];
+                if (typeof last !== "number") return;
+                const r = place(root, { kind: "insert", parent: selected.slice(0, -1), index: last + 1 }, structuredClone(selectedNode));
+                if (r) {
+                  commit(withRoot(draft, r.root));
+                  setSelected(r.path);
+                }
+              }}
+              onParent={() => setSelected(selected.slice(0, -1))}
+            />
+          ) : (
+            <div className="insp-empty">
+              <b style={{ color: "var(--ink)" }}>Nothing selected</b>
+              <span>Click a component on the screen to change its content, size and spacing.</span>
+              <span>Press Esc to clear the selection, Delete to remove it.</span>
+            </div>
+          )}
+        </aside>
+      </div>
+    </EdContext.Provider>
+  );
+}

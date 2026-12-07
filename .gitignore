@@ -1,0 +1,11 @@
+node_modules
+dist
+.next
+.expo
+.env
+data
+*.log
+apps/runtime-app/android
+apps/runtime-app/ios
+apps/runtime-app/out
+public/ionicons/

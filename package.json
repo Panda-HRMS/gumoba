@@ -1,0 +1,21 @@
+{
+  "name": "mobile-builder",
+  "private": true,
+  "version": "0.7.0",
+  "workspaces": ["packages/*", "apps/server", "apps/web", "apps/worker-build"],
+  "engines": { "node": "^22.13.0 || ^24.3.0 || >=26.0.0" },
+  "scripts": {
+    "build:packages": "npm run build -w @builder/core && npm run build -w @builder/models && npm run build -w @builder/schema",
+    "postinstall": "npm run build:packages",
+    "app:install": "npm --prefix apps/runtime-app install",
+    "dev:server": "npm run dev -w @builder/server",
+    "dev:web": "npm run dev -w @builder/web",
+    "dev:worker": "npm run dev -w @builder/worker-build",
+    "dev:app": "npm --prefix apps/runtime-app start",
+    "typecheck": "npm run typecheck --workspaces --if-present && npm --prefix apps/runtime-app run typecheck",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}
