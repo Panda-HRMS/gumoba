@@ -37,6 +37,7 @@ export function validateSchema(input: unknown): ValidationResult {
     if (sources.has(d.id)) add(`dataSources.${i}.id`, `Duplicate data source id: ${d.id}`);
     sources.set(d.id, d);
     if (d.provider === "sqlite" && !d.fields?.length) add(`dataSources.${i}.fields`, "SQLite table needs at least one field");
+    if (d.provider === "server" && !d.fields?.length) add(`dataSources.${i}.fields`, "A server table needs at least one field");
     if (d.provider === "rest" && !d.url) add(`dataSources.${i}.url`, "REST source needs a URL");
     if (d.api && d.provider !== "rest") add(`dataSources.${i}.api`, "API settings only apply to REST sources");
     for (const k of ["list", "create", "update", "remove"] as const) {

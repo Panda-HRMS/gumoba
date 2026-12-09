@@ -9,6 +9,10 @@ const googlePlugin: [string, { iosUrlScheme: string }][] =
     ? [["@react-native-google-signin/google-signin", { iosUrlScheme: `com.googleusercontent.apps.${google.iosClientId.replace(".apps.googleusercontent.com", "")}` }]]
     : [];
 
+type Brand = { iconBackground?: string; splashBackground?: string; splashDarkBackground?: string; splashImageWidth?: number };
+const brand: Brand = (tenant as { branding?: Brand }).branding ?? {};
+const splashBg = brand.splashBackground ?? "#FFFFFF";
+
 const config: ExpoConfig = {
   name: tenant.name,
   slug: tenant.slug,
@@ -19,12 +23,31 @@ const config: ExpoConfig = {
   ios: { supportsTablet: tenant.supportsTablet, bundleIdentifier: tenant.androidPackage.replace(/_/g, "-") },
   android: {
     package: tenant.androidPackage,
-    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#ffffff" },
+    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: brand.iconBackground ?? "#FFFFFF" },
     blockedPermissions: tenant.blockedPermissions,
   },
   plugins: [
-    ["expo-splash-screen", { image: "./assets/splash.png", backgroundColor: "#ffffff", imageWidth: 200 }],
-    ["expo-build-properties", tenant.buildProperties],
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/splash.png",
+        backgroundColor: splashBg,
+        imageWidth: brand.splashImageWidth ?? 200,
+        resizeMode: "contain",
+        ...(brand.splashDarkBackground ? { dark: { image: "./assets/splash.png", backgroundColor: brand.splashDarkBackground } } : {}),
+      },
+    ],
+    [
+      "expo-build-properties",
+      {
+        ...tenant.buildProperties,
+        android: {
+          ...tenant.buildProperties.android,
+          // Android blocks plain http by default. Allow it only when the server has no https address yet.
+          ...(String(tenant.apiUrl).startsWith("http://") ? { usesCleartextTraffic: true } : {}),
+        },
+      },
+    ],
     "expo-sqlite",
     ["expo-camera", { cameraPermission: "The camera is used to scan codes." }],
     ...googlePlugin,
@@ -33,6 +56,7 @@ const config: ExpoConfig = {
   extra: {
     slug: tenant.slug,
     apiUrl: tenant.apiUrl,
+    dataKey: (tenant as { dataKey?: string }).dataKey ?? "",
     ...(tenant.easProjectId ? { eas: { projectId: tenant.easProjectId } } : {}),
   },
 };

@@ -10,6 +10,7 @@ import { Layers } from "./Layers";
 import { CATEGORY_LABEL, META } from "./meta";
 import { newScreen, PagesPanel } from "./PagesPanel";
 import { EdContext, MIME, paletteOf, PNode } from "./Preview";
+import { CLIP_MIME, fromClip, mergeSources, pasteTarget, toClip } from "./clipboard";
 import { getAt, moveSibling, place, removeAt, replaceAt, type Path, type Target } from "./tree";
 
 type Props = { value: AppSchema; tablet?: boolean; onSave(s: AppSchema): Promise<boolean> };
@@ -54,6 +55,13 @@ export function Builder({ value, tablet: tabletDefault = false, onSave }: Props)
   const [dragging, setDragging] = useState(false);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const note = (text: string) => {
+    setFlash(text);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(null), 1800);
+  };
   const past = useRef<AppSchema[]>([]);
   const future = useRef<AppSchema[]>([]);
 
@@ -158,6 +166,68 @@ export function Builder({ value, tablet: tabletDefault = false, onSave }: Props)
     setSelected(selected.length > 1 && typeof selected[selected.length - 1] === "number" ? selected.slice(0, -1) : null);
   };
 
+  const isContainer = (n: Node) => Boolean(entryOf(n.type).container);
+  const nameOf = (n: Node) => CATALOG[n.type]?.label ?? n.type;
+
+  const pasteNode = (text: string) => {
+    const clip = fromClip(text);
+    if (!clip) return false;
+    const merged = mergeSources(draft, clip.dataSources);
+    const r = place(root, pasteTarget(root, selected, isContainer), structuredClone(clip.node));
+    if (!r) return false;
+    commit(withRoot(merged.schema, r.root));
+    setSelected(r.path);
+    note(`Pasted ${nameOf(clip.node)}${merged.added.length ? `, added data: ${merged.added.join(", ")}` : ""}`);
+    return true;
+  };
+
+  const duplicateSelected = () => {
+    if (!selected?.length) return;
+    const last = selected[selected.length - 1];
+    const n = getAt(root, selected);
+    if (typeof last !== "number" || !n) return;
+    const r = place(root, { kind: "insert", parent: selected.slice(0, -1), index: last + 1 }, structuredClone(n));
+    if (r) {
+      commit(withRoot(draft, r.root));
+      setSelected(r.path);
+      note(`Duplicated ${nameOf(n)}`);
+    }
+  };
+
+  // The copy and paste events work on plain http too, unlike navigator.clipboard.
+  useEffect(() => {
+    const onCopy = (e: ClipboardEvent, cut: boolean) => {
+      if (isTyping(e.target) || !selected) return;
+      const n = getAt(root, selected);
+      if (!n || !e.clipboardData) return;
+      if (cut && !selected.length) return;
+      const json = JSON.stringify(toClip(draft, n), null, 2);
+      e.clipboardData.setData("text/plain", json);
+      e.clipboardData.setData(CLIP_MIME, json);
+      e.preventDefault();
+      if (cut) {
+        removeSelected();
+        note(`Cut ${nameOf(n)}`);
+      } else note(`Copied ${nameOf(n)}. Press Ctrl+V to paste.`);
+    };
+    const copy = (e: ClipboardEvent) => onCopy(e, false);
+    const cut = (e: ClipboardEvent) => onCopy(e, true);
+    const paste = (e: ClipboardEvent) => {
+      if (isTyping(e.target) || !e.clipboardData) return;
+      const text = e.clipboardData.getData(CLIP_MIME) || e.clipboardData.getData("text/plain");
+      if (pasteNode(text)) e.preventDefault();
+      else if (text.trim().startsWith("{")) note("That isn't a Gumoba component.");
+    };
+    window.addEventListener("copy", copy);
+    window.addEventListener("cut", cut);
+    window.addEventListener("paste", paste);
+    return () => {
+      window.removeEventListener("copy", copy);
+      window.removeEventListener("cut", cut);
+      window.removeEventListener("paste", paste);
+    };
+  });
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target)) return;
@@ -170,6 +240,9 @@ export function Builder({ value, tablet: tabletDefault = false, onSave }: Props)
       } else if (mod && k === "y") {
         e.preventDefault();
         redo();
+      } else if (mod && k === "d") {
+        e.preventDefault();
+        duplicateSelected();
       } else if (mod && k === "s") {
         e.preventDefault();
         if (check.ok && dirty) save();
@@ -289,6 +362,7 @@ export function Builder({ value, tablet: tabletDefault = false, onSave }: Props)
         </aside>
 
         <section className="stage-wrap">
+          {flash ? <div className="bld-flash" role="status">{flash}</div> : null}
           <div className="toolbar">
             <div className="screens" role="tablist" aria-label="Screens">
               {draft.screens.map((s, i) => (
@@ -417,15 +491,7 @@ export function Builder({ value, tablet: tabletDefault = false, onSave }: Props)
                   setSelected(r.path);
                 }
               }}
-              onDuplicate={() => {
-                const last = selected[selected.length - 1];
-                if (typeof last !== "number") return;
-                const r = place(root, { kind: "insert", parent: selected.slice(0, -1), index: last + 1 }, structuredClone(selectedNode));
-                if (r) {
-                  commit(withRoot(draft, r.root));
-                  setSelected(r.path);
-                }
-              }}
+              onDuplicate={duplicateSelected}
               onParent={() => setSelected(selected.slice(0, -1))}
             />
           ) : (

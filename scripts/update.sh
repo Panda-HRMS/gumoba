@@ -14,7 +14,14 @@ fi
 want=$(grep -o '"version": *"[^"]*"' package.json | head -1 | cut -d'"' -f4)
 echo "Updating to version $want"
 docker compose up -d --build
-docker compose --profile build up -d --build worker
+
+# The Android build tools only exist for x86-64 Linux, so on ARM64 the worker runs emulated.
+case "$(uname -m)" in
+  arm64|aarch64) worker_files="-f docker-compose.yml -f docker-compose.arm64.yml"; echo "ARM64 host: the build worker runs as x86-64." ;;
+  *) worker_files="" ;;
+esac
+# shellcheck disable=SC2086
+docker compose $worker_files --profile build up -d --build worker
 sleep 5
 docker compose ps
 echo

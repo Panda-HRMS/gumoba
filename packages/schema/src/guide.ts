@@ -34,7 +34,7 @@ const PROPS: Record<string, string> = {
   voiceInput: "name, placeholder, lang (e.g. id-ID).",
 };
 
-export const DESIGN_GUIDE = `# Mobile Builder design format (schemaVersion 2)
+export const DESIGN_GUIDE = `# Gumoba design format (schemaVersion 2)
 
 A design is JSON:
 {
@@ -64,7 +64,8 @@ Backup copies the phone's own (sqlite) data sources to the hidden app folder of 
 A raised round button in the middle of the tab bar: "navigation": { "type": "tabs", "tabs": [...], "centerButton": { "icon": "add", "onPress": { "action": "navigate", "screen": "add" } } }
 
 Ids for screens, data sources and fields: letters, digits and underscores, starting with a letter.
-Seed values may use "$daysAgo:N" for dates.
+Seed values may use "$daysAgo:N" or "$daysAhead:N" for dates.
+provider "server" stores the table on the Gumoba server (shared by every phone, same fields and seed as sqlite).
 
 A node: { "type": "<type>", "props": {...}, "style": {...}, "children": [nodes], "item": node, "source": "<data source id>", "onPress": <action> }
 Only container types may have children: ${Object.entries(CATALOG).filter(([, e]) => "container" in e && e.container).map(([t]) => t).join(", ")}.

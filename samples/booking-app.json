@@ -1,0 +1,727 @@
+{
+  "schemaVersion": 2,
+  "app": {
+    "name": "Booking",
+    "initialScreen": "home",
+    "theme": {
+      "primary": "#2563EB",
+      "radius": 14,
+      "mode": "auto"
+    },
+    "navigation": {
+      "type": "tabs",
+      "tabs": [
+        "home",
+        "bookings",
+        "services"
+      ],
+      "centerButton": {
+        "icon": "add",
+        "label": "Book",
+        "onPress": {
+          "action": "navigate",
+          "screen": "newBooking"
+        }
+      }
+    }
+  },
+  "dataSources": [
+    {
+      "id": "services",
+      "provider": "server",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "price",
+          "type": "number"
+        },
+        {
+          "name": "duration",
+          "type": "number"
+        }
+      ],
+      "seed": [
+        {
+          "name": "Haircut",
+          "price": 50000,
+          "duration": 30
+        },
+        {
+          "name": "Hair wash",
+          "price": 25000,
+          "duration": 15
+        },
+        {
+          "name": "Beard trim",
+          "price": 35000,
+          "duration": 20
+        },
+        {
+          "name": "Hair coloring",
+          "price": 150000,
+          "duration": 90
+        }
+      ]
+    },
+    {
+      "id": "bookings",
+      "provider": "server",
+      "fields": [
+        {
+          "name": "customer",
+          "type": "text"
+        },
+        {
+          "name": "phone",
+          "type": "text"
+        },
+        {
+          "name": "service",
+          "type": "text"
+        },
+        {
+          "name": "date",
+          "type": "date"
+        },
+        {
+          "name": "time",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "notes",
+          "type": "text"
+        }
+      ],
+      "seed": [
+        {
+          "customer": "Rina",
+          "phone": "0812-1111-2222",
+          "service": "Haircut",
+          "date": "$daysAhead:0",
+          "time": "10:00",
+          "status": "Confirmed",
+          "notes": ""
+        },
+        {
+          "customer": "Budi",
+          "phone": "0813-3333-4444",
+          "service": "Beard trim",
+          "date": "$daysAhead:0",
+          "time": "13:00",
+          "status": "Pending",
+          "notes": "First visit"
+        },
+        {
+          "customer": "Sari",
+          "phone": "0815-5555-6666",
+          "service": "Hair coloring",
+          "date": "$daysAhead:1",
+          "time": "09:00",
+          "status": "Pending",
+          "notes": ""
+        },
+        {
+          "customer": "Andi",
+          "phone": "0817-7777-8888",
+          "service": "Hair wash",
+          "date": "$daysAhead:2",
+          "time": "16:00",
+          "status": "Confirmed",
+          "notes": ""
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "home",
+      "title": "Today",
+      "icon": "home-outline",
+      "root": {
+        "type": "stack",
+        "props": {
+          "gap": 16
+        },
+        "children": [
+          {
+            "type": "grid",
+            "props": {
+              "columns": 2,
+              "tabletColumns": 4
+            },
+            "children": [
+              {
+                "type": "statCard",
+                "source": "bookings",
+                "props": {
+                  "title": "Waiting",
+                  "aggregate": "count",
+                  "where": {
+                    "status": "Pending"
+                  },
+                  "icon": "hourglass-outline",
+                  "color": "#D97706"
+                }
+              },
+              {
+                "type": "statCard",
+                "source": "bookings",
+                "props": {
+                  "title": "Confirmed",
+                  "aggregate": "count",
+                  "where": {
+                    "status": "Confirmed"
+                  },
+                  "icon": "checkmark-circle-outline",
+                  "color": "#059669"
+                }
+              }
+            ]
+          },
+          {
+            "type": "donutChart",
+            "source": "bookings",
+            "props": {
+              "title": "Bookings by status",
+              "labelField": "status",
+              "aggregate": "count",
+              "centerLabel": "Total"
+            }
+          },
+          {
+            "type": "sectionHeader",
+            "props": {
+              "text": "Waiting for you"
+            }
+          },
+          {
+            "type": "list",
+            "source": "bookings",
+            "props": {
+              "where": {
+                "status": "Pending"
+              },
+              "emptyText": "Nothing waiting. Nice."
+            },
+            "item": {
+              "type": "card",
+              "props": {
+                "gap": 8
+              },
+              "children": [
+                {
+                  "type": "row",
+                  "props": {
+                    "justify": "space-between",
+                    "align": "center"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "props": {
+                        "text": "$item.customer",
+                        "variant": "subtitle"
+                      }
+                    },
+                    {
+                      "type": "badge",
+                      "props": {
+                        "text": "$item.status"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "row",
+                  "props": {
+                    "gap": 6,
+                    "align": "center"
+                  },
+                  "children": [
+                    {
+                      "type": "icon",
+                      "props": {
+                        "name": "cut-outline",
+                        "size": 16,
+                        "color": "#64748B"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "props": {
+                        "text": "$item.service"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "row",
+                  "props": {
+                    "gap": 6,
+                    "align": "center"
+                  },
+                  "children": [
+                    {
+                      "type": "icon",
+                      "props": {
+                        "name": "calendar-outline",
+                        "size": 16,
+                        "color": "#64748B"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "props": {
+                        "text": "$item.date",
+                        "variant": "caption"
+                      }
+                    },
+                    {
+                      "type": "icon",
+                      "props": {
+                        "name": "time-outline",
+                        "size": 16,
+                        "color": "#64748B"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "props": {
+                        "text": "$item.time",
+                        "variant": "caption"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "row",
+                  "props": {
+                    "gap": 8
+                  },
+                  "children": [
+                    {
+                      "type": "button",
+                      "props": {
+                        "label": "Confirm"
+                      },
+                      "style": {
+                        "flex": 1
+                      },
+                      "onPress": {
+                        "action": "updateRecord",
+                        "source": "bookings",
+                        "id": "$item.id",
+                        "values": {
+                          "status": "Confirmed"
+                        }
+                      }
+                    },
+                    {
+                      "type": "button",
+                      "props": {
+                        "label": "Cancel",
+                        "variant": "outline"
+                      },
+                      "style": {
+                        "flex": 1
+                      },
+                      "onPress": {
+                        "action": "updateRecord",
+                        "source": "bookings",
+                        "id": "$item.id",
+                        "values": {
+                          "status": "Cancelled"
+                        }
+                      }
+                    },
+                    {
+                      "type": "button",
+                      "props": {
+                        "label": "Delete",
+                        "variant": "danger"
+                      },
+                      "onPress": {
+                        "action": "deleteRecord",
+                        "source": "bookings",
+                        "id": "$item.id"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bookings",
+      "title": "Bookings",
+      "icon": "calendar-outline",
+      "root": {
+        "type": "stack",
+        "props": {
+          "gap": 12
+        },
+        "children": [
+          {
+            "type": "list",
+            "source": "bookings",
+            "props": {
+              "emptyText": "No bookings yet. Tap + to add one."
+            },
+            "item": {
+              "type": "card",
+              "props": {
+                "gap": 8
+              },
+              "children": [
+                {
+                  "type": "row",
+                  "props": {
+                    "justify": "space-between",
+                    "align": "center"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "props": {
+                        "text": "$item.customer",
+                        "variant": "subtitle"
+                      }
+                    },
+                    {
+                      "type": "badge",
+                      "props": {
+                        "text": "$item.status"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "row",
+                  "props": {
+                    "gap": 6,
+                    "align": "center"
+                  },
+                  "children": [
+                    {
+                      "type": "icon",
+                      "props": {
+                        "name": "cut-outline",
+                        "size": 16,
+                        "color": "#64748B"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "props": {
+                        "text": "$item.service"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "row",
+                  "props": {
+                    "gap": 6,
+                    "align": "center"
+                  },
+                  "children": [
+                    {
+                      "type": "icon",
+                      "props": {
+                        "name": "calendar-outline",
+                        "size": 16,
+                        "color": "#64748B"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "props": {
+                        "text": "$item.date",
+                        "variant": "caption"
+                      }
+                    },
+                    {
+                      "type": "icon",
+                      "props": {
+                        "name": "time-outline",
+                        "size": 16,
+                        "color": "#64748B"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "props": {
+                        "text": "$item.time",
+                        "variant": "caption"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "row",
+                  "props": {
+                    "gap": 8
+                  },
+                  "children": [
+                    {
+                      "type": "button",
+                      "props": {
+                        "label": "Confirm"
+                      },
+                      "style": {
+                        "flex": 1
+                      },
+                      "onPress": {
+                        "action": "updateRecord",
+                        "source": "bookings",
+                        "id": "$item.id",
+                        "values": {
+                          "status": "Confirmed"
+                        }
+                      }
+                    },
+                    {
+                      "type": "button",
+                      "props": {
+                        "label": "Cancel",
+                        "variant": "outline"
+                      },
+                      "style": {
+                        "flex": 1
+                      },
+                      "onPress": {
+                        "action": "updateRecord",
+                        "source": "bookings",
+                        "id": "$item.id",
+                        "values": {
+                          "status": "Cancelled"
+                        }
+                      }
+                    },
+                    {
+                      "type": "button",
+                      "props": {
+                        "label": "Delete",
+                        "variant": "danger"
+                      },
+                      "onPress": {
+                        "action": "deleteRecord",
+                        "source": "bookings",
+                        "id": "$item.id"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "newBooking",
+      "title": "New booking",
+      "root": {
+        "type": "form",
+        "props": {
+          "initial": {
+            "service": "Haircut",
+            "time": "10:00"
+          }
+        },
+        "children": [
+          {
+            "type": "input",
+            "props": {
+              "name": "customer",
+              "label": "Customer name",
+              "placeholder": "Rina"
+            }
+          },
+          {
+            "type": "input",
+            "props": {
+              "name": "phone",
+              "label": "Phone",
+              "placeholder": "0812-\u2026"
+            }
+          },
+          {
+            "type": "select",
+            "props": {
+              "name": "service",
+              "label": "Service",
+              "options": [
+                "Haircut",
+                "Hair wash",
+                "Beard trim",
+                "Hair coloring"
+              ]
+            }
+          },
+          {
+            "type": "input",
+            "props": {
+              "name": "date",
+              "label": "Date",
+              "placeholder": "2026-12-20"
+            }
+          },
+          {
+            "type": "select",
+            "props": {
+              "name": "time",
+              "label": "Time",
+              "options": [
+                "09:00",
+                "10:00",
+                "11:00",
+                "13:00",
+                "14:00",
+                "15:00",
+                "16:00"
+              ]
+            }
+          },
+          {
+            "type": "input",
+            "props": {
+              "name": "notes",
+              "label": "Notes",
+              "multiline": true
+            }
+          },
+          {
+            "type": "button",
+            "props": {
+              "label": "Save booking"
+            },
+            "onPress": {
+              "action": "createRecord",
+              "source": "bookings",
+              "values": {
+                "customer": "$form.customer",
+                "phone": "$form.phone",
+                "service": "$form.service",
+                "date": "$form.date",
+                "time": "$form.time",
+                "notes": "$form.notes",
+                "status": "Pending"
+              },
+              "goBackAfter": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "services",
+      "title": "Services",
+      "icon": "cut-outline",
+      "root": {
+        "type": "stack",
+        "props": {
+          "gap": 12
+        },
+        "children": [
+          {
+            "type": "button",
+            "props": {
+              "label": "Add service",
+              "variant": "outline"
+            },
+            "onPress": {
+              "action": "navigate",
+              "screen": "newService"
+            }
+          },
+          {
+            "type": "list",
+            "source": "services",
+            "item": {
+              "type": "settingRow",
+              "props": {
+                "icon": "cut-outline",
+                "title": "$item.name",
+                "subtitle": "$item.duration",
+                "badge": "$item.price",
+                "badgeColor": "#2563EB",
+                "chevron": false
+              },
+              "onPress": {
+                "action": "deleteRecord",
+                "source": "services",
+                "id": "$item.id"
+              }
+            }
+          },
+          {
+            "type": "text",
+            "props": {
+              "text": "Tap a service to delete it.",
+              "variant": "caption"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "newService",
+      "title": "New service",
+      "root": {
+        "type": "form",
+        "children": [
+          {
+            "type": "input",
+            "props": {
+              "name": "name",
+              "label": "Name"
+            }
+          },
+          {
+            "type": "input",
+            "props": {
+              "name": "price",
+              "label": "Price",
+              "keyboard": "number"
+            }
+          },
+          {
+            "type": "input",
+            "props": {
+              "name": "duration",
+              "label": "Minutes",
+              "keyboard": "number"
+            }
+          },
+          {
+            "type": "button",
+            "props": {
+              "label": "Save service"
+            },
+            "onPress": {
+              "action": "createRecord",
+              "source": "services",
+              "values": {
+                "name": "$form.name",
+                "price": "$form.price",
+                "duration": "$form.duration"
+              },
+              "goBackAfter": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

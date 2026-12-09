@@ -5,16 +5,20 @@ import { useEffect, useRef, useState } from "react";
 import type { Project, TargetConfig } from "@builder/models";
 import type { AppSchema } from "@builder/schema";
 import { Builder } from "@/builder/Builder";
+import { BrandingPanel } from "@/components/BrandingPanel";
+import { DataApiPanel } from "@/components/DataApiPanel";
 import { BuildPanel } from "@/components/BuildPanel";
 import { SchemaEditor } from "@/components/SchemaEditor";
 import { Shell } from "@/components/Shell";
 import { TargetForm } from "@/components/TargetForm";
 import { api, errorText } from "@/lib/api";
 
-type Tab = "design" | "device" | "build" | "info";
+type Tab = "design" | "data" | "brand" | "device" | "build" | "info";
 type Res = { project: Project; warnings: string[] };
 const TABS: [Tab, string][] = [
   ["design", "Design"],
+  ["data", "Data"],
+  ["brand", "Icon & splash"],
   ["device", "Devices"],
   ["build", "Build"],
   ["info", "App info"],
@@ -92,6 +96,18 @@ export default function ProjectPage() {
             {data.warnings.map((w) => <div key={w} className="alert warn">{w}</div>)}
             {tab === "device" ? (
               <div className="card"><TargetForm value={p.target} available={available} onSave={async (target: TargetConfig) => void (await save({ target }, "Device settings saved."))} /></div>
+            ) : null}
+            {tab === "data" ? <DataApiPanel projectId={p.id} /> : null}
+            {tab === "brand" ? (
+              <BrandingPanel
+                projectId={p.id}
+                appName={p.name}
+                branding={p.branding}
+                onSaved={async (branding) => {
+                  const ok = await save({ branding }, "Icon and splash saved.");
+                  if (!ok) throw new Error("Could not save the colors.");
+                }}
+              />
             ) : null}
             {tab === "build" ? <BuildPanel projectId={p.id} published={Boolean(p.publishedAt)} /> : null}
             {tab === "info" ? (

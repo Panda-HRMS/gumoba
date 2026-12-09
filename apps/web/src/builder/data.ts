@@ -6,8 +6,10 @@ type Field = { name: string; type: string };
 
 function resolveSeed(v: unknown): unknown {
   if (typeof v !== "string") return v;
-  const m = /^\$daysAgo:(\d+)$/.exec(v);
-  return m ? new Date(Date.now() - Number(m[1]) * 86_400_000).toISOString().slice(0, 10) : v;
+  // "$daysAgo:3" or "$daysAhead:2" become a date relative to today.
+  const m = /^\$days(Ago|Ahead):(\d+)$/.exec(v);
+  if (!m) return v;
+  return new Date(Date.now() + (m[1] === "Ago" ? -1 : 1) * Number(m[2]) * 86_400_000).toISOString().slice(0, 10);
 }
 
 export function rowsOf(schema: AppSchema, id?: string): Row[] {

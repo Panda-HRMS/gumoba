@@ -57,3 +57,27 @@ export const errorText = (e: unknown) => {
   }
   return e instanceof Error ? e.message : String(e);
 };
+
+/** GET that returns raw bytes, for images behind sign-in. Null on 404. */
+export async function apiBlob(path: string): Promise<Blob | null> {
+  const t = token.get();
+  const res = await fetch(`/api${path}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new ApiError(res.status, "HTTP", `HTTP ${res.status}`);
+  return res.blob();
+}
+
+/** PUT raw bytes, such as a PNG. */
+export async function apiUpload(path: string, blob: Blob): Promise<void> {
+  const t = token.get();
+  const res = await fetch(`/api${path}`, {
+    method: "PUT",
+    headers: { "Content-Type": blob.type || "application/octet-stream", ...(t ? { Authorization: `Bearer ${t}` } : {}) },
+    body: blob,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const e = (data as any)?.error ?? {};
+    throw new ApiError(res.status, e.code ?? "HTTP", e.message ?? `HTTP ${res.status}`, e.details);
+  }
+}

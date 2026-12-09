@@ -92,6 +92,35 @@ CREATE TABLE api_tokens (
     id: 5,
     sql: `ALTER TABLE builds ADD COLUMN signing_sha1 text;`,
   },
+  {
+    id: 6,
+    sql: `
+ALTER TABLE projects ADD COLUMN branding jsonb;
+CREATE TABLE project_assets (
+  project_id uuid NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('logo', 'icon', 'adaptive', 'splash')),
+  mime text NOT NULL,
+  data bytea NOT NULL,
+  width int,
+  height int,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (project_id, kind)
+);`,
+  },
+  {
+    id: 7,
+    sql: `
+ALTER TABLE projects ADD COLUMN data_key text;
+CREATE TABLE app_records (
+  id bigserial PRIMARY KEY,
+  project_id uuid NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  collection text NOT NULL,
+  data jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX app_records_lookup ON app_records (project_id, collection, id);`,
+  },
 ];
 
 export async function migrate(db: Db): Promise<void> {

@@ -36,7 +36,7 @@ export const ApiConfigSchema = z.strictObject({
 
 export const DataSourceSchema = z.strictObject({
   id: ident,
-  provider: z.enum(["sqlite", "rest", "supabase", "firebase", "platform"]),
+  provider: z.enum(["sqlite", "server", "rest", "supabase", "firebase", "platform"]),
   collection: ident.optional(),
   fields: z.array(FieldSchema).max(100).optional(),
   url: z.string().refine((u) => u.startsWith("https://"), "Must start with https://").optional(),

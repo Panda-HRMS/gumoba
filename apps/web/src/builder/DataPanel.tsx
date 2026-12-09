@@ -17,7 +17,7 @@ const TYPES = [
 
 export function DataPanel({ schema, onChange }: Props) {
   const [newId, setNewId] = useState("");
-  const [provider, setProvider] = useState<"sqlite" | "rest">("sqlite");
+  const [provider, setProvider] = useState<"sqlite" | "server" | "rest">("sqlite");
 
   const update = (i: number, d: DataSource) => onChange({ ...schema, dataSources: schema.dataSources.map((x, j) => (j === i ? d : x)) });
   const remove = (i: number) => {
@@ -37,8 +37,9 @@ export function DataPanel({ schema, onChange }: Props) {
         <div className="group-title">New data</div>
         <input placeholder="Name, for example products" aria-label="Data name" value={newId} onChange={(e) => setNewId(e.target.value)} />
         <div className="pair">
-          <select value={provider} aria-label="Stored in" onChange={(e) => setProvider(e.target.value as "sqlite" | "rest")}>
+          <select value={provider} aria-label="Stored in" onChange={(e) => setProvider(e.target.value as "sqlite" | "server" | "rest")}>
             <option value="sqlite">On the phone</option>
+            <option value="server">On the Gumoba server</option>
             <option value="rest">From an API</option>
           </select>
           <button
@@ -46,7 +47,7 @@ export function DataPanel({ schema, onChange }: Props) {
             disabled={!newId.trim()}
             onClick={() => {
               const id = ident(newId);
-              add(provider === "sqlite" ? { id, provider, fields: [{ name: "title", type: "text" }] } : { id, provider, url: "https://" });
+              add(provider === "rest" ? { id, provider, url: "https://" } : { id, provider, fields: [{ name: "title", type: "text" }] });
             }}
           >
             Add
@@ -63,10 +64,15 @@ export function DataPanel({ schema, onChange }: Props) {
         <div key={d.id} className="ds">
           <div className="row between">
             <b style={{ fontSize: 13 }}>{d.id}</b>
-            <span className="small muted">{d.provider === "sqlite" ? "On the phone" : d.provider === "rest" ? "API" : d.provider}</span>
+            <span className="small muted">{d.provider === "sqlite" ? "On the phone" : d.provider === "server" ? "On the server" : d.provider === "rest" ? "API" : d.provider}</span>
           </div>
 
-          {d.provider === "sqlite" ? (
+          {d.provider === "server" ? (
+            <p className="small muted" style={{ margin: 0 }}>
+              Shared by every phone. Read and change the rows on the app's <b>Data</b> tab, or from any program with the data API.
+            </p>
+          ) : null}
+          {d.provider === "sqlite" || d.provider === "server" ? (
             <>
               {(d.fields ?? []).map((f, fi) => (
                 <div key={fi} className="ds-field">

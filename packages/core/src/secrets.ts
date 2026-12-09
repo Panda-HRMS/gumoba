@@ -4,7 +4,7 @@ const ALGO = "aes-256-gcm";
 
 export function parseKey(base64: string): Buffer {
   const key = Buffer.from(base64, "base64");
-  if (key.length !== 32) throw new Error("SECRET_ENCRYPTION_KEY harus 32 byte (base64)");
+  if (key.length !== 32) throw new Error("SECRET_ENCRYPTION_KEY must be 32 bytes, base64 encoded (openssl rand -base64 32)");
   return key;
 }
 

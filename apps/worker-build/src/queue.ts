@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 
 export type Job = {
@@ -10,7 +11,7 @@ export type Job = {
   schema_snapshot: unknown;
 };
 
-export type ProjectInfo = { slug: string; name: string; android_package: string; eas_project_id: string | null };
+export type ProjectInfo = { slug: string; name: string; android_package: string; eas_project_id: string | null; branding: unknown; data_key: string };
 
 export async function claim(db: Pool): Promise<Job | undefined> {
   const r = await db.query<Job>(
@@ -26,7 +27,12 @@ export async function requeueStale(db: Pool): Promise<void> {
 }
 
 export async function project(db: Pool, id: string): Promise<ProjectInfo> {
-  const r = await db.query<ProjectInfo>("SELECT slug, name, android_package, eas_project_id FROM projects WHERE id = $1", [id]);
+  // Apps send the data key to the built-in data API, so make sure there is one before building.
+  const r = await db.query<ProjectInfo>(
+    `UPDATE projects SET data_key = COALESCE(data_key, $2) WHERE id = $1
+     RETURNING slug, name, android_package, eas_project_id, branding, data_key`,
+    [id, `gd_${randomBytes(18).toString("base64url")}`],
+  );
   if (!r.rows[0]) throw new Error("app not found");
   return r.rows[0];
 }
@@ -61,6 +67,11 @@ export async function finish(
      WHERE id = $1 AND status = 'running'`,
     [id, r.status, r.errorCode ?? null, r.artifactUrl ?? null, r.artifactPath ?? null],
   );
+}
+
+/** The generated app icon, adaptive icon and splash images uploaded in the panel. */
+export async function assets(db: Pool, projectId: string): Promise<{ kind: string; data: Buffer }[]> {
+  return (await db.query("SELECT kind, data FROM project_assets WHERE project_id = $1 AND kind IN ('icon', 'adaptive', 'splash')", [projectId])).rows;
 }
 
 export async function setSigningSha1(db: Pool, id: string, sha1: string): Promise<void> {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Branding } from "./branding";
 import { Id, Iso, slugify } from "./common";
 import { TargetConfig } from "./target";
 
@@ -18,6 +19,7 @@ export const Project = z.object({
   easProjectId: z.string().nullable(),
   target: TargetConfig,
   schema: z.unknown(),
+  branding: Branding.optional(),
   publishedAt: Iso.nullable(),
   version: z.number().int(),
   createdAt: Iso,
@@ -38,6 +40,7 @@ export const UpdateProjectInput = z
     easProjectId: z.string().min(1).nullable(),
     target: TargetConfig,
     schema: z.unknown(),
+    branding: Branding,
   })
   .partial();
 

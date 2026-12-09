@@ -16,7 +16,7 @@ export const ActionSchema = z.discriminatedUnion("action", [
     goBackAfter: z.boolean().optional(),
   }),
   z.strictObject({ action: z.literal("updateRecord"), source: z.string(), id: z.string(), values }),
-  z.strictObject({ action: z.literal("deleteRecord"), source: z.string(), id: z.string() }),
+  z.strictObject({ action: z.literal("deleteRecord"), source: z.string(), id: z.string(), confirm: z.boolean().optional() }),
   z.strictObject({
     action: z.literal("request"),
     source: z.string(),

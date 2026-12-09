@@ -49,7 +49,9 @@ export async function runJob(db: Pool, cfg: WorkerConfig, job: q.Job): Promise<v
     const token = usesEas ? await easToken(db, cfg) : undefined;
 
     const tenant = tenantConfig(job, info, cfg.publicApiUrl);
-    dir = await prepare(cfg, job, tenant, job.mode !== "eas-cloud");
+    const images = await q.assets(db, job.project_id);
+    if (images.length) buffer += `[builder] Using the app's own ${images.map((i) => i.kind).join(", ")} image${images.length > 1 ? "s" : ""}\n`;
+    dir = await prepare(cfg, job, tenant, job.mode !== "eas-cloud", images);
     buffer += `[builder] mode=${job.mode} profile=${job.profile} minSdk=${tenant.buildProperties.android.minSdkVersion} targetSdk=${tenant.buildProperties.android.targetSdkVersion}\n`;
 
     const result = await MODES[job.mode]({ cfg, job, dir, token, io });

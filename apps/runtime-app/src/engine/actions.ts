@@ -38,8 +38,19 @@ export function useRunAction() {
           return a.goBackAfter ? nav.goBack() : undefined;
         case "updateRecord":
           return mutate("update", a.source, { id: String(bind(a.id, ctx)), values: bindAll(a.values, ctx) });
-        case "deleteRecord":
+        case "deleteRecord": {
+          // Asks first unless the design turns it off with confirm: false.
+          if (a.confirm !== false) {
+            const yes = await new Promise<boolean>((done) =>
+              Alert.alert("Delete this?", "It can't be undone.", [
+                { text: "Cancel", style: "cancel", onPress: () => done(false) },
+                { text: "Delete", style: "destructive", onPress: () => done(true) },
+              ], { cancelable: true, onDismiss: () => done(false) }),
+            );
+            if (!yes) return;
+          }
           return mutate("remove", a.source, { id: String(bind(a.id, ctx)) });
+        }
         case "request": {
           await callApi(a.source, a.method, a.path ? fillTemplate(a.path, ctx) : undefined, bindAll(a.values, ctx), a.refresh ?? true);
           if (a.successMessage) toast(String(bind(a.successMessage, ctx)));

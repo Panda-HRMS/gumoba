@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gumoba — GoUmkit Mobile Builder Apps</title>
+<meta name="description" content="Design Android apps in your browser, publish, and installed phones load the new design. Open source, self-hosted, built on Expo and React Native.">
+<meta property="og:title" content="Gumoba — open-source builder for Android apps">
+<meta property="og:description" content="Design in the browser. Publish. The phone updates on its own. Self-hosted, MIT licensed.">
+<meta property="og:image" content="assets/builder.webp">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5/700.css">
+<style>
+  :root {
+    --ink: #1d2127;
+    --paper: #ffffff;
+    --desk: #eceef1;
+    --line: #d9dde2;
+    --muted: #5d6570;
+    --signal: #e0531f;
+    --font: "Schibsted Grotesk", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+  body { margin: 0; background: var(--desk); color: var(--ink); font: 17px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+  code, pre { font-family: var(--mono); }
+
+  /* Header */
+  header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--desk) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; }
+  header.top.scrolled { border-bottom-color: var(--line); }
+  .bar { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; text-decoration: none; letter-spacing: -0.01em; }
+  .mark { width: 20px; height: 30px; border: 2.5px solid var(--ink); border-radius: 6px; position: relative; }
+  .mark::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 3px; height: 3px; background: var(--signal); border-radius: 2px; }
+  nav.links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+  nav.links a { text-decoration: none; color: var(--muted); }
+  .bar > .btn { margin-left: 4px; }
+  @media (max-width: 560px) { .bar > .btn { margin-left: auto; } }
+  nav.links a:hover { color: var(--ink); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 10px; font: 500 15px var(--font); text-decoration: none; border: 1px solid var(--ink); cursor: pointer; }
+  .btn.solid { background: var(--ink); color: var(--paper); }
+  .btn.solid:hover { background: #000; }
+  .btn.line { background: transparent; color: var(--ink); }
+  .btn.line:hover { background: var(--paper); }
+  .btn.small { height: 36px; padding: 0 14px; font-size: 14px; }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: 56px; align-items: center; padding: 64px 0 88px; }
+  .hero h1 { font-size: clamp(40px, 5.4vw, 66px); line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 24px; font-weight: 700; }
+  .hero h1 .soft { color: var(--muted); }
+  .lead { font-size: 19px; color: var(--muted); max-width: 33em; margin: 0 0 32px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 36px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+  .facts li::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); margin-right: 8px; vertical-align: middle; }
+
+  /* Live demo */
+  .demo { display: grid; grid-template-columns: 220px 1fr; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 30px 60px -30px rgba(29, 33, 39, .35); overflow: hidden; }
+  .demo-panel { padding: 18px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 18px; font-size: 14px; }
+  .demo-panel h2 { font-size: 14px; margin: 0; }
+  .field { display: grid; gap: 8px; }
+  .field > span { color: var(--muted); font-size: 13px; }
+  .swatches { display: flex; gap: 8px; }
+  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; font: 500 13px var(--font); padding: 8px 0; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
+  .publish { margin-top: auto; display: grid; gap: 8px; }
+  .state { font-size: 13px; color: var(--muted); min-height: 1.2em; }
+  .state.dirty { color: var(--signal); }
+  .demo-stage { background: radial-gradient(#cfd4da 1px, transparent 1.2px) 0 0 / 16px 16px, #f3f4f6; display: grid; place-items: center; padding: 26px 18px; }
+
+  .phone { width: 250px; height: 500px; background: #111; border-radius: 34px; padding: 8px; position: relative; }
+  .screen { background: #f6f7fb; border-radius: 27px; height: 100%; overflow: hidden; display: flex; flex-direction: column; position: relative; font-size: 11px; color: #12141c; }
+  .sb { display: flex; justify-content: space-between; padding: 10px 18px 4px; font-size: 10px; font-weight: 700; }
+  .ttl { padding: 4px 16px 10px; font-size: 17px; font-weight: 700; background: #fff; border-bottom: 1px solid #e5e7eb; }
+  .body { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .cardx { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat small { color: #6b7280; display: block; font-size: 9.5px; }
+  .stat b { font-size: 14px; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 74px; margin-top: 6px; }
+  .bars i { flex: 1; border-radius: 4px 4px 2px 2px; background: var(--app); opacity: .9; transition: height .5s ease, background .3s; }
+  .rowx { display: flex; align-items: center; gap: 9px; }
+  .tile { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; }
+  .tile svg { width: 16px; height: 16px; }
+  .rowx b { display: block; font-size: 11.5px; }
+  .rowx small { color: #6b7280; font-size: 9.5px; }
+  .chev { margin-left: auto; color: #9ca3af; }
+  .sec { font-size: 9px; font-weight: 700; letter-spacing: .1em; color: #6b7280; margin: 4px 2px -2px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .pill { display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-top: 3px; }
+  .tabs { display: flex; background: #fff; border-top: 1px solid #e5e7eb; height: 50px; position: relative; }
+  .tabs span { flex: 1; display: grid; justify-items: center; align-content: center; gap: 1px; font-size: 9px; color: #6b7280; }
+  .tabs span.on { color: var(--app); font-weight: 700; }
+  .tabs svg { width: 17px; height: 17px; }
+  .fab { position: absolute; left: 50%; top: -20px; transform: translateX(-50%) scale(1); width: 46px; height: 46px; border-radius: 50%; background: var(--app); border: 4px solid #fff; display: grid; place-items: center; color: #fff; box-shadow: 0 6px 14px rgba(0,0,0,.2); transition: transform .25s ease, opacity .25s; }
+  .fab.hide { transform: translateX(-50%) scale(.3); opacity: 0; }
+  .tabs .gap { flex: .8; }
+  .tabs span.fab { display: grid; color: #fff; gap: 0; }
+  .tabs span.fab svg { width: 22px; height: 22px; }
+  .loading { position: absolute; inset: 0; background: rgba(246, 247, 251, .85); display: grid; place-items: center; gap: 8px; align-content: center; font-size: 11px; color: #6b7280; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .loading.on { opacity: 1; }
+  .loading i { width: 90px; height: 3px; background: #e5e7eb; border-radius: 3px; overflow: hidden; position: relative; }
+  .loading i::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--app); animation: slide .8s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  .ver { position: absolute; right: 12px; bottom: 58px; font-size: 9px; color: #9ca3af; }
+  .demo-note { grid-column: 1 / -1; border-top: 1px solid var(--line); padding: 10px 18px; font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  section { padding: 96px 0; }
+  section.paper { background: var(--paper); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  h2.sh { font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 16px; max-width: 18em; }
+  .sub { color: var(--muted); font-size: 18px; max-width: 38em; margin: 0 0 48px; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 0; padding: 0; list-style: none; counter-reset: s; border-top: 2px solid var(--ink); }
+  .steps li { counter-increment: s; padding: 20px 24px 0 0; }
+  .steps li::before { content: counter(s); display: block; font-weight: 700; font-size: 40px; line-height: 1; color: var(--signal); margin-bottom: 14px; }
+  .steps b { display: block; font-size: 19px; margin-bottom: 6px; }
+  .steps p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+  .shot { margin: 56px 0 0; }
+  .shot img { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 40px 80px -40px rgba(29, 33, 39, .4); background: var(--paper); }
+  .shot figcaption { color: var(--muted); font-size: 14px; margin-top: 14px; }
+
+  .feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; padding: 56px 0; border-top: 1px solid var(--line); }
+  .feature:first-of-type { border-top: 0; padding-top: 0; }
+  .feature.flip > :first-child { order: 2; }
+  .feature h3 { font-size: 27px; letter-spacing: -0.02em; line-height: 1.15; margin: 0 0 14px; }
+  .feature p { color: var(--muted); margin: 0 0 16px; }
+  .feature ul { margin: 0; padding-left: 20px; color: var(--muted); }
+  .feature li { margin-bottom: 6px; }
+  .feature li b { color: var(--ink); font-weight: 500; }
+  .feature img { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line); }
+
+  .codes { background: #1d2127; color: #e7e9ec; border-radius: 12px; padding: 20px 22px; font-size: 13.5px; line-height: 1.7; overflow-x: auto; margin: 0; }
+  .codes .c { color: #8d96a3; }
+  .codes .s { color: #f3a27d; }
+  table.codes-table { width: 100%; border-collapse: collapse; font-size: 14.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .codes-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .codes-table tr:last-child td { border-bottom: 0; }
+  .codes-table td:first-child { font-family: var(--mono); font-size: 13.5px; white-space: nowrap; width: 1%; }
+  .k2 { color: #0e7a4d; } .k3 { color: #a15c00; } .k4, .k5 { color: #b42318; }
+
+  .host { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: start; }
+  .req { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--line); }
+  .req div { display: grid; grid-template-columns: 9em 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
+  .req dt { font-weight: 500; }
+  .req dd { margin: 0; color: var(--muted); }
+
+  .closing { text-align: left; padding: 96px 0 72px; }
+  .closing h2 { font-size: clamp(34px, 4.2vw, 54px); letter-spacing: -0.03em; line-height: 1.05; margin: 0 0 24px; max-width: 14em; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 14px; color: var(--muted); }
+  footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+
+  @media (max-width: 980px) {
+    .hero, .host, .feature { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+    .feature.flip > :first-child { order: 0; }
+    .steps { grid-template-columns: 1fr 1fr; row-gap: 28px; }
+    nav.links a.hide-sm { display: none; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 18px; }
+    .demo { grid-template-columns: minmax(0, 1fr); }
+    .demo-panel { border-right: 0; border-bottom: 1px solid var(--line); }
+    .steps { grid-template-columns: minmax(0, 1fr); }
+    nav.links { display: none; }
+    section { padding: 64px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="Gumoba home"><span class="mark" aria-hidden="true"></span>Gumoba</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#self-host" class="hide-sm">Self-host</a>
+      <a href="https://github.com/YOUR_GITHUB/gumoba#readme" class="hide-sm">Docs</a>
+    </nav>
+    <a class="btn small line" href="https://github.com/YOUR_GITHUB/gumoba">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Design the app in your browser. <span class="soft">The phone updates on its own.</span></h1>
+      <p class="lead">Gumoba is an open-source builder for Android apps, made with Expo and React Native. Drag screens together, connect your data, and publish. Installed apps load the new design the next time they open, without a new build.</p>
+      <div class="cta">
+        <a class="btn solid" href="https://github.com/YOUR_GITHUB/gumoba">Get it on GitHub</a>
+        <a class="btn line" href="#self-host">Run it on your server</a>
+      </div>
+      <ul class="facts">
+        <li>MIT licensed</li>
+        <li>Runs on a 2-core, 4 GB server</li>
+        <li>Expo SDK 58, React Native 0.88</li>
+      </ul>
+    </div>
+
+    <div class="demo" aria-label="Try it: change the design, then publish">
+      <div class="demo-panel">
+        <h2>Try it</h2>
+        <div class="field">
+          <span>App color</span>
+          <div class="swatches" role="group" aria-label="App color">
+            <button class="swatch" style="background:#0D9488" data-color="#0D9488" aria-pressed="true" aria-label="Teal"></button>
+            <button class="swatch" style="background:#4F46E5" data-color="#4F46E5" aria-pressed="false" aria-label="Indigo"></button>
+            <button class="swatch" style="background:#E0531F" data-color="#E0531F" aria-pressed="false" aria-label="Orange"></button>
+            <button class="swatch" style="background:#1D2127" data-color="#1D2127" aria-pressed="false" aria-label="Ink"></button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Screen</span>
+          <div class="seg" role="group" aria-label="Screen">
+            <button data-screen="home" aria-pressed="true">Home</button>
+            <button data-screen="settings" aria-pressed="false">Settings</button>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="fab" checked> Round “+” button</label>
+        <div class="publish">
+          <button class="btn solid small" id="publish" type="button">Publish</button>
+          <div class="state" id="state" aria-live="polite">Phone is up to date.</div>
+        </div>
+      </div>
+
+      <div class="demo-stage">
+        <div class="phone" id="phone">
+          <div class="screen">
+            <div class="sb"><span>9:41</span><span>●●●</span></div>
+            <div class="ttl" id="ttl">Home</div>
+            <div class="body" id="body"></div>
+            <span class="ver" id="ver">version 1</span>
+            <div class="tabs" id="tabs"></div>
+            <div class="loading" id="loading"><span>Loading the new design</span><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-note">The phone keeps the old design until you publish. That's how it works in Gumoba too.</div>
+    </div>
+  </div>
+
+  <section class="paper" id="how">
+    <div class="wrap">
+      <h2 class="sh">From an idea to an app on the phone, in four steps.</h2>
+      <p class="sub">You build an installable app once. After that, most changes are a publish away.</p>
+      <ol class="steps">
+        <li><b>Design</b><p>Drag stacks, lists, charts and forms onto a phone. Set size, spacing and color per component.</p></li>
+        <li><b>Publish</b><p>Save as often as you like. Publishing sends the design to every installed copy of the app.</p></li>
+        <li><b>Build once</b><p>Make an APK or Play Store bundle with EAS Cloud, EAS on your server, or plain Gradle.</p></li>
+        <li><b>Install</b><p>Download the file, put it on a phone, and you're done. Rebuild only when the app name, icon or permissions change.</p></li>
+      </ol>
+      <figure class="shot">
+        <img src="assets/builder.webp" width="2880" height="1800" alt="The Gumoba builder: component list on the left, a phone with a finance dashboard in the middle, and size and spacing settings on the right" loading="lazy">
+        <figcaption>The builder. Components on the left, the phone in the middle, and the selected component's settings on the right.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2 class="sh">Everything an everyday app needs, without writing one.</h2>
+      <p class="sub">Built for the apps small teams actually ship: shop cashbooks, field forms, member apps, trackers.</p>
+
+      <div class="feature">
+        <div>
+          <h3>Your data, on the phone or behind your API</h3>
+          <p>Keep records in SQLite on the phone, or connect a REST API. Lists, tables, charts and forms read and write either one.</p>
+          <ul>
+            <li><b>GET, POST, PUT, PATCH and DELETE</b>, with custom paths, headers and query values</li>
+            <li><b>A test button</b> that calls your API and shows the real status code and fields</li>
+            <li><b>Safe retries</b> for reads and idempotent writes. POST is never sent twice.</li>
+          </ul>
+        </div>
+        <table class="codes-table" aria-label="How the app answers each status code">
+          <tr><td class="k2">200 201 204</td><td>Success. JSON or plain text.</td></tr>
+          <tr><td class="k3">301 302 307 308</td><td>Follows the redirect on its own.</td></tr>
+          <tr><td class="k3">304</td><td>Uses the copy it has, via ETag.</td></tr>
+          <tr><td class="k4">400 422</td><td>Shows your API's own message, like <code>title: required</code>.</td></tr>
+          <tr><td class="k4">401 403 404</td><td>Clear messages for sign-in, permission and missing records.</td></tr>
+          <tr><td class="k5">429 5xx</td><td>Waits, tries again, then explains.</td></tr>
+        </table>
+      </div>
+
+      <div class="feature flip">
+        <div>
+          <h3>Google sign-in and Drive backup</h3>
+          <p>Add a profile card, settings rows and a backup card in one click. Users sign in with Google and keep a copy of their data in their own Drive.</p>
+          <ul>
+            <li>Backups go to a hidden app folder. The app can't see the user's other files.</li>
+            <li>Back up now, restore, or let it back up by itself once a day</li>
+            <li>Every build shows its SHA-1, the value Google asks for</li>
+          </ul>
+        </div>
+        <img src="assets/settings-screen.webp" width="2880" height="1800" alt="A settings screen in the builder with a Google profile card, a Drive backup card and menu rows" loading="lazy">
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>Build where you like</h3>
+          <p>Pick per build. The log streams live, and downloads resume if the connection drops.</p>
+          <ul>
+            <li><b>EAS Cloud</b>: Expo builds it, your server stays idle</li>
+            <li><b>EAS on this server</b>: the same process, no monthly limit</li>
+            <li><b>Gradle only</b>: no Expo account at all</li>
+          </ul>
+        </div>
+        <img src="assets/build.webp" width="2880" height="1800" alt="The Build tab with build modes, a list of builds and download buttons" loading="lazy">
+      </div>
+
+      <div class="feature flip">
+        <div>
+          <h3>Let your AI do the first draft</h3>
+          <p>Gumoba is an MCP server. Connect Claude, Cursor or VS Code and ask for an app in plain words. It reads the component guide, writes the design, checks it, and saves a draft for you to review.</p>
+          <ul>
+            <li>One token per tool, revocable any time</li>
+            <li>It can't delete apps or read your keys</li>
+          </ul>
+        </div>
+<pre class="codes"><span class="c"># Claude Code</span>
+claude mcp add-json gumoba <span class="s">'{"type":"http",
+  "url":"https://builder.example.com/api/mcp",
+  "headers":{"Authorization":"Bearer mb_…"}}'</span>
+
+<span class="c"># then ask</span>
+&gt; Create an app called Kas Toko with today's sales,
+  a list of sales and a form to add one. Publish it.</pre>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>Guides for every step</h3>
+          <p>Step-by-step help ships inside the panel: your first app, EAS, Gradle builds, installing an APK, Google sign-in, HTTPS with Caddy, updates and troubleshooting.</p>
+        </div>
+        <img src="assets/guides.webp" width="2880" height="1800" alt="The Guides page with grouped guides in a sidebar and the Build with EAS guide open" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <section class="paper" id="self-host">
+    <div class="wrap host">
+      <div>
+        <h2 class="sh">Runs on your server, with Docker.</h2>
+        <p class="sub" style="margin-bottom:28px">Clone, set three secrets, start. The panel opens on port 3000.</p>
+<pre class="codes">git clone https://github.com/YOUR_GITHUB/gumoba.git
+cd gumoba
+cp .env.example .env   <span class="c"># set DB_PASSWORD, JWT_SECRET, SECRET_ENCRYPTION_KEY</span>
+docker compose up -d --build
+
+<span class="c"># build worker, for EAS on the server and Gradle builds</span>
+docker compose --profile build up -d --build worker</pre>
+      </div>
+      <dl class="req">
+        <div><dt>Server</dt><dd>Linux with Docker. Ubuntu 24.04 is what we test on.</dd></div>
+        <div><dt>EAS Cloud only</dt><dd>2 cores, 4 GB RAM</dd></div>
+        <div><dt>Builds on server</dt><dd>4 cores and 8 GB RAM is comfortable. 4 GB works with 8 GB of swap.</dd></div>
+        <div><dt>Disk</dt><dd>About 10 GB, plus 6 GB for the Android SDK</dd></div>
+        <div><dt>Platforms</dt><dd>Android today. iOS builds need a Mac and come later.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="wrap closing">
+    <h2>Your apps, your server, your code.</h2>
+    <div class="cta">
+      <a class="btn solid" href="https://github.com/YOUR_GITHUB/gumoba">Star it on GitHub</a>
+      <a class="btn line" href="https://github.com/YOUR_GITHUB/gumoba/issues">Report an issue</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Gumoba, short for GoUmkit Mobile Builder Apps. MIT License.</span>
+    <a href="https://github.com/YOUR_GITHUB/gumoba">GitHub</a>
+    <a href="https://github.com/YOUR_GITHUB/gumoba/releases">Releases</a>
+    <a href="https://github.com/YOUR_GITHUB/gumoba/blob/main/LICENSE">License</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const icon = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+    chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>',
+    cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9"/><path d="M12 12v8M9 15l3-3 3 3"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>',
+    out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  };
+  const tint = (c) => c + "24";
+  const draft = { color: "#0D9488", screen: "home", fab: true };
+  let live = { ...draft };
+  let version = 1;
+
+  const $ = (id) => document.getElementById(id);
+  const body = $("body"), tabs = $("tabs"), ttl = $("ttl"), phone = $("phone"), state = $("state");
+
+  function render(d) {
+    phone.style.setProperty("--app", d.color);
+    if (d.screen === "home") {
+      ttl.textContent = "Home";
+      const h = [40, 62, 35, 78, 55, 90, 48];
+      body.innerHTML =
+        '<div class="stats">' +
+        '<div class="cardx stat"><small>Sales today</small><b>Rp 2.450.000</b></div>' +
+        '<div class="cardx stat"><small>Orders</small><b>38</b></div></div>' +
+        '<div class="cardx"><b style="font-size:11.5px">Sales this week</b><div class="bars">' +
+        h.map((v) => '<i style="height:' + v + '%"></i>').join("") + "</div></div>" +
+        '<div class="cardx rowx"><span class="tile" style="background:' + tint(d.color) + ";color:" + d.color + '">' + icon.list + '</span><span><b>Iced coffee ×2</b><small>10:42, cash</small></span><span class="chev">›</span></div>';
+    } else {
+      ttl.textContent = "Settings";
+      body.innerHTML =
+        '<div class="cardx rowx"><span class="avatar" style="background:' + tint(d.color) + ";color:" + d.color + '">AS</span><span><b style="font-size:13px">Alya Saputra</b><small>alya@gmail.com</small><br><span class="pill" style="background:' + tint(d.color) + ";color:" + d.color + '">Google</span></span></div>' +
+        '<div class="sec">BACKUP</div>' +
+        '<div class="cardx rowx"><span class="tile" style="background:#1A73E824;color:#1A73E8">' + icon.cloud + '</span><span><b>Google Drive backup</b><small>Last backup 2 h ago</small></span></div>' +
+        '<div class="sec">GENERAL</div>' +
+        '<div class="cardx rowx"><span class="tile" style="background:#7C3AED24;color:#7C3AED">' + icon.bell + '</span><span><b>Notifications</b><small>Reminders and alerts</small></span><span class="chev">›</span></div>' +
+        '<div class="cardx rowx"><span class="tile" style="background:#EF444424;color:#EF4444">' + icon.out + '</span><span><b>Sign out</b></span></div>';
+    }
+    const t = (key, label, ic) => '<span class="' + (d.screen === key ? "on" : "") + '">' + ic + label + "</span>";
+    tabs.innerHTML = t("home", "Home", icon.home) + t("list", "Sales", icon.list) + (d.fab ? '<span class="gap"></span>' : "") + t("report", "Report", icon.chart) + t("settings", "Settings", icon.gear) +
+      '<span class="fab' + (d.fab ? "" : " hide") + '" aria-hidden="true">' + icon.plus + "</span>";
+    $("ver").textContent = "version " + version;
+  }
+
+  const dirty = () => JSON.stringify(draft) !== JSON.stringify(live);
+  function mark() {
+    state.textContent = dirty() ? "Draft saved. The phone still shows the old design." : "Phone is up to date.";
+    state.classList.toggle("dirty", dirty());
+  }
+
+  document.querySelectorAll(".swatch").forEach((b) => b.addEventListener("click", () => {
+    draft.color = b.dataset.color;
+    document.querySelectorAll(".swatch").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    mark();
+  }));
+  document.querySelectorAll("[data-screen]").forEach((b) => b.addEventListener("click", () => {
+    draft.screen = b.dataset.screen;
+    document.querySelectorAll("[data-screen]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    // Switching screens is navigation, not a design change: show it right away.
+    live.screen = draft.screen;
+    render(live);
+    mark();
+  }));
+  $("fab").addEventListener("change", (e) => { draft.fab = e.target.checked; mark(); });
+
+  $("publish").addEventListener("click", () => {
+    if (!dirty()) { state.textContent = "Nothing new to publish. Change the color or the button first."; return; }
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("loading").classList.add("on");
+    setTimeout(() => {
+      version += 1;
+      live = { ...draft };
+      render(live);
+      $("loading").classList.remove("on");
+      state.textContent = "Published version " + version + ". The phone loaded it on open.";
+      state.classList.remove("dirty");
+    }, reduce ? 0 : 900);
+  });
+
+  render(live);
+  addEventListener("scroll", () => document.getElementById("top").classList.toggle("scrolled", scrollY > 8), { passive: true });
+})();
+</script>
+</body>
+</html>

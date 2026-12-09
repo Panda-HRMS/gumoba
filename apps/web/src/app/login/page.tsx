@@ -38,7 +38,7 @@ export default function LoginPage() {
       <form className="card grid" style={{ width: 360, gap: 14 }} onSubmit={submit}>
         <span className="brand">
           <span className="brand-mark" aria-hidden />
-          Mobile Builder
+          Gumoba
         </span>
         <h1>{needsSetup ? "Create the admin account" : "Sign in"}</h1>
         {needsSetup ? <p className="muted small">No accounts exist yet. The first account becomes the admin.</p> : null}

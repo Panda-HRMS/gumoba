@@ -62,13 +62,13 @@ export function McpCard() {
   const tok = secret?.value ?? "<your token>";
   const tokUrl = `${url}/t/${tok}`;
   const snippets = [
-    { tab: "Claude Code", label: "Run in a terminal", text: `claude mcp add-json mobile-builder '{"type":"http","url":"${url}","headers":{"Authorization":"Bearer ${tok}"}}'` },
-    { tab: "Cursor", label: "~/.cursor/mcp.json", text: JSON.stringify({ mcpServers: { "mobile-builder": { url, headers: { Authorization: `Bearer ${tok}` } } } }, null, 2) },
-    { tab: "VS Code", label: ".vscode/mcp.json", text: JSON.stringify({ servers: { "mobile-builder": { type: "http", url, headers: { Authorization: `Bearer ${tok}` } } } }, null, 2) },
+    { tab: "Claude Code", label: "Run in a terminal", text: `claude mcp add-json gumoba '{"type":"http","url":"${url}","headers":{"Authorization":"Bearer ${tok}"}}'` },
+    { tab: "Cursor", label: "~/.cursor/mcp.json", text: JSON.stringify({ mcpServers: { "gumoba": { url, headers: { Authorization: `Bearer ${tok}` } } } }, null, 2) },
+    { tab: "VS Code", label: ".vscode/mcp.json", text: JSON.stringify({ servers: { "gumoba": { type: "http", url, headers: { Authorization: `Bearer ${tok}` } } } }, null, 2) },
     {
       tab: "Claude Desktop (no domain)",
       label: "claude_desktop_config.json, needs Node.js",
-      text: JSON.stringify({ mcpServers: { "mobile-builder": { command: "npx", args: ["-y", "mcp-remote", tokUrl, ...(tokUrl.startsWith("http://") ? ["--allow-http"] : [])] } } }, null, 2),
+      text: JSON.stringify({ mcpServers: { "gumoba": { command: "npx", args: ["-y", "mcp-remote", tokUrl, ...(tokUrl.startsWith("http://") ? ["--allow-http"] : [])] } } }, null, 2),
     },
     { tab: "Claude.ai connector", label: "Paste in Customize, Connectors, Add custom connector. Needs https", text: tokUrl },
   ];

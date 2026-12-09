@@ -55,7 +55,7 @@ export function Shell({ children, full }: { children: ReactNode; full?: boolean 
           {!folded ? (
             <span className="brand">
               <span className="brand-mark" aria-hidden />
-              Mobile Builder
+              Gumoba
             </span>
           ) : null}
           <button className="quiet icon" onClick={toggle} title={folded ? "Expand sidebar" : "Collapse sidebar"} aria-label={folded ? "Expand sidebar" : "Collapse sidebar"}>

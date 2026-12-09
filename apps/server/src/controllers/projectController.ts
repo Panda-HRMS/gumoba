@@ -11,12 +11,14 @@ import {
 import { blankSchema, permissionsFor, validateSchema } from "@builder/schema";
 import type { Ctx } from "../app";
 import { fail, parse } from "../lib/http";
+import { dataController } from "./dataController";
 import { projectModel, type ProjectPatch } from "../models/projectModel";
 import { projectSummary, projectView } from "../views/present";
 
 type IdParams = { id: string };
 
-export const projectController = ({ db, config }: Ctx) => {
+export const projectController = (ctx: Ctx) => {
+  const { db, config } = ctx;
   const projects = projectModel(db);
   const sdkAllowed = (id: string) => (config.availableSdks as string[]).includes(id);
 
@@ -66,6 +68,7 @@ export const projectController = ({ db, config }: Ctx) => {
         eas_project_id: body.easProjectId,
         target: body.target,
         schema: body.schema,
+        branding: body.branding,
       };
       const row = await projects.update(req.params.id, patch);
       if (!row) return fail(reply, 404, "NOT_FOUND");
@@ -83,7 +86,8 @@ export const projectController = ({ db, config }: Ctx) => {
       const v = validateSchema(row.schema);
       if (!v.ok) return fail(reply, 422, "SCHEMA_INVALID", v.issues);
       const done = await projects.publish(row.id);
-      return { project: projectView(done!) };
+      const seeded = await dataController(ctx).seed(done!);
+      return { project: projectView(done!), seeded };
     },
 
     async permissions(req: FastifyRequest<{ Params: IdParams }>, reply: FastifyReply) {

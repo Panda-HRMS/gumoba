@@ -6,6 +6,8 @@ import { dashboardController } from "../controllers/dashboardController";
 import { projectController } from "../controllers/projectController";
 import { settingController } from "../controllers/settingController";
 import { systemController } from "../controllers/systemController";
+import { assetController } from "../controllers/assetController";
+import { dataController } from "../controllers/dataController";
 import { mcpController } from "../controllers/mcpController";
 import { tokenController } from "../controllers/tokenController";
 import { toolController } from "../controllers/toolController";
@@ -23,6 +25,8 @@ export const registerRoutes =
     const tokens = tokenController(ctx);
     const mcp = mcpController(ctx);
     const tools = toolController();
+    const assets = assetController(ctx);
+    const data = dataController(ctx);
 
     r.get("/auth/status", auth.status);
     r.post("/auth/setup", auth.setup);
@@ -55,6 +59,25 @@ export const registerRoutes =
     r.get("/builds/:id/download", build.download as never);
 
     r.post("/tools/http-test", { preHandler: requireAuth }, tools.httpTest);
+
+    // Built-in data API. Apps authenticate with the app's data key (X-Api-Key), not a user token.
+    const small = { bodyLimit: 64 * 1024 };
+    r.get("/data/:slug/:collection", data.list as never);
+    r.post("/data/:slug/:collection", small, data.create as never);
+    r.get("/data/:slug/:collection/:id", data.get as never);
+    r.put("/data/:slug/:collection/:id", small, data.replace as never);
+    r.patch("/data/:slug/:collection/:id", small, data.patch as never);
+    r.delete("/data/:slug/:collection/:id", data.remove as never);
+    r.get("/projects/:id/data", { preHandler: requireAuth }, data.overview as never);
+    r.post("/projects/:id/data/key", { preHandler: requireAdmin }, data.rotateKey as never);
+    r.get("/projects/:id/data/:collection", { preHandler: requireAuth }, data.adminList as never);
+    r.delete("/projects/:id/data/:collection", { preHandler: requireAdmin }, data.adminClear as never);
+    r.delete("/projects/:id/data/:collection/:rid", { preHandler: requireAuth }, data.adminRemove as never);
+
+    r.get("/projects/:id/assets", { preHandler: requireAuth }, assets.list as never);
+    r.get("/projects/:id/assets/:kind", { preHandler: requireAuth }, assets.get as never);
+    r.put("/projects/:id/assets/:kind", { preHandler: requireAuth, bodyLimit: 4 * 1024 * 1024 }, assets.put as never);
+    r.delete("/projects/:id/assets/:kind", { preHandler: requireAuth }, assets.remove as never);
 
     r.get("/tokens", { preHandler: requireAdmin }, tokens.list);
     r.post("/tokens", { preHandler: requireAdmin }, tokens.create);

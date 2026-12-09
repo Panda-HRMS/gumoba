@@ -5,7 +5,7 @@ export type Action =
   | { action: "goBack" }
   | { action: "createRecord"; source: string; values?: Row; goBackAfter?: boolean }
   | { action: "updateRecord"; source: string; id: string; values?: Row }
-  | { action: "deleteRecord"; source: string; id: string }
+  | { action: "deleteRecord"; source: string; id: string; confirm?: boolean }
   | {
       action: "request";
       source: string;
@@ -39,7 +39,7 @@ export type Field = { name: string; type: "text" | "number" | "boolean" | "date"
 
 export type DataSource = {
   id: string;
-  provider: "sqlite" | "rest" | "supabase" | "firebase" | "platform";
+  provider: "sqlite" | "server" | "rest" | "supabase" | "firebase" | "platform";
   collection?: string;
   fields?: Field[];
   url?: string;

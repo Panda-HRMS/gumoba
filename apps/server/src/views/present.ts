@@ -1,3 +1,4 @@
+import { Branding } from "@builder/models";
 import { SETTING_KEYS, artifactExtension, type BuildProfile } from "@builder/models";
 import type { BuildRow } from "../models/buildModel";
 import type { ProjectRow } from "../models/projectModel";
@@ -16,6 +17,7 @@ export const projectView = (p: ProjectRow) => ({
   easProjectId: p.eas_project_id,
   target: p.target,
   schema: p.schema,
+  branding: Branding.parse(p.branding ?? {}),
   publishedAt: iso(p.published_at),
   version: p.version,
   createdAt: iso(p.created_at),

@@ -1,7 +1,34 @@
 /** Bump this with every release. The panel, the server and the worker each report the version they were built with. */
-export const APP_VERSION = "0.7.0";
+export const APP_VERSION = "0.9.0";
 
 export const CHANGELOG: { version: string; changes: string[] }[] = [
+  {
+    version: "0.9.0",
+    changes: [
+      "Server tables: data stored on the Gumoba server, shared by every phone",
+      "Built-in CRUD REST API for server tables: GET, POST, PUT, PATCH and DELETE, with a data key",
+      "Data tab: see and delete rows, copy the address, the key and curl examples",
+      "Delete buttons in apps ask before deleting",
+      "Sample booking app in samples/booking-app.json",
+    ],
+  },
+  {
+    version: "0.8.1",
+    changes: [
+      "README: step-by-step install on Linux and macOS",
+      "Build worker runs on Apple Silicon and ARM64 servers (as x86-64)",
+      "Apps built against a plain http server can load their design (Android blocks http by default)",
+    ],
+  },
+  {
+    version: "0.8.0",
+    changes: [
+      "Copy, cut and paste components with Ctrl+C, Ctrl+X and Ctrl+V, across screens and apps; Ctrl+D duplicates",
+      "Icon & splash tab: your own app icon from a logo, and the splash screen shown while the app opens",
+    ],
+  },
+  { version: "0.7.2", changes: ["New name: Gumoba (GoUmkit Mobile Builder Apps)", "Rewritten README"] },
+  { version: "0.7.1", changes: ["English README and a landing page in site/"] },
   {
     version: "0.7.0",
     changes: [

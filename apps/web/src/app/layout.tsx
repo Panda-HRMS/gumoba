@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Mobile Builder", description: "Builder aplikasi Android berbasis Expo" };
+export const metadata: Metadata = { title: "Gumoba", description: "Open-source builder for Android apps made with Expo" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

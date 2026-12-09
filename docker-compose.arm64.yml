@@ -1,0 +1,11 @@
+# For Apple Silicon Macs and ARM64 Linux servers.
+#
+# Google only publishes the Android build tools (aapt2 and friends) for x86-64 Linux,
+# so the build worker has to run as an x86-64 container. Docker Desktop on Apple Silicon
+# runs it through Rosetta; ARM64 Linux needs QEMU binfmt (see README).
+#
+# Use it together with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.arm64.yml --profile build up -d --build worker
+services:
+  worker:
+    platform: linux/amd64

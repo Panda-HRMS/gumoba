@@ -59,6 +59,8 @@ The **Size** section sets width (auto, fill, pixels or percent) and height (auto
 
 - **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo.
 - **Ctrl+S** saves the draft.
+- **Ctrl+C** copies the selected component, **Ctrl+X** cuts it, and **Ctrl+V** pastes it. A pasted component goes inside the selected container, or right after the selected component. It works across screens and between apps: data sources the component uses come along when the other app doesn't have them yet.
+- **Ctrl+D** duplicates the selected component.
 - **Delete** removes the selected component. **Esc** clears the selection.
 
 ## Lists and data
@@ -74,6 +76,104 @@ The toolbar above the phone switches between phone and tablet frames. Columns ca
 ## Design JSON
 
 Every design is stored as JSON. You can see and paste it under **App info**, in the **Design JSON** section. It's useful for backups and for moving a design to another server, but you never need it for normal work.
+`,
+  },
+  {
+    slug: "data-api",
+    group: "Basics",
+    title: "Data on the server (CRUD API)",
+    summary: "Tables every phone shares, with a REST API for other programs.",
+    body: `
+Data **On the phone** belongs to one phone. For a booking app, a shop with several cashiers, or anything people share, store it **On the Gumoba server** instead. Every installed copy of the app reads and writes the same table, and you can see and edit the rows in the panel.
+
+## Make a server table
+
+1. Open the app's **Design** tab and the **Data** panel.
+2. Type a name, such as \`bookings\`, choose **On the Gumoba server**, and press **Add**.
+3. Add the fields, such as \`customer\` (text), \`date\` (date) and \`status\` (text).
+4. Use it in lists, charts and forms like any other data source. Buttons with **Save the form**, **Update this row** and **Delete this row** create, change and delete rows on the server.
+5. **Publish**. Sample rows in the design are added the first time, while the table is empty.
+
+Open the app's **Data** tab to see the rows, delete them, and copy the address and the key.
+
+## The API
+
+Every server table gets a REST API. The address and the key are on the **Data** tab.
+
+| Request | Does | Answers |
+|---|---|---|
+| \`GET /api/data/{app}/{table}\` | Lists rows | \`200\` and a JSON array. The total is in the \`X-Total-Count\` header. |
+| \`GET /api/data/{app}/{table}/{id}\` | Reads one row | \`200\` and the row |
+| \`POST /api/data/{app}/{table}\` | Creates a row | \`201\`, the new row, and a \`Location\` header |
+| \`PUT /api/data/{app}/{table}/{id}\` | Replaces a row | \`200\` and the row |
+| \`PATCH /api/data/{app}/{table}/{id}\` | Changes the fields you send | \`200\` and the row |
+| \`DELETE /api/data/{app}/{table}/{id}\` | Deletes a row | \`204\` and no body |
+
+Send the key in the \`X-Api-Key\` header, and bodies as JSON with \`Content-Type: application/json\`. Every row has \`id\`, \`createdAt\` and \`updatedAt\`, set by the server.
+
+\`\`\`
+curl -H "X-Api-Key: gd_..." "http://your-server:4000/api/data/booking/bookings?status=Pending&sort=date&order=asc"
+
+curl -X POST -H "X-Api-Key: gd_..." -H "Content-Type: application/json" \\
+  -d '{"customer":"Dewi","date":"2026-12-20","status":"Pending"}' \\
+  http://your-server:4000/api/data/booking/bookings
+\`\`\`
+
+## Reading lists
+
+- \`limit\` (default 100, at most 500) and \`offset\` page through rows.
+- \`sort\` takes \`id\`, \`createdAt\`, \`updatedAt\` or any field. Number fields sort as numbers. \`order\` is \`asc\` or \`desc\`.
+- Any other option filters by an exact value, such as \`?status=Confirmed\`.
+
+## Errors
+
+| Code | Means |
+|---|---|
+| \`400\` | The body isn't one JSON object, the JSON is broken, or a query option is wrong |
+| \`401\` | The \`X-Api-Key\` header is missing or wrong |
+| \`404\` | No such app, table or row. A table must exist in the design as **On the Gumoba server**. |
+| \`409\` | The table already holds 50,000 rows |
+| \`413\` | The row is larger than 64 KB |
+| \`415\` | The body isn't sent as \`application/json\` |
+| \`422\` | A field has the wrong type, such as text in a number field. The answer lists each one. |
+
+Fields that are numbers, true/false or dates are checked. Numbers sent as text, like \`"12"\`, are accepted and stored as numbers. Fields the design doesn't know are kept, so other programs can store extra values.
+
+## The key
+
+The key is built into the app when it's built, so anyone who has the app can find it. Treat server tables as data shared with your users, not as a secret store. **New key** on the **Data** tab stops the old key at once; installed apps need a new build to keep working.
+`,
+  },
+  {
+    slug: "icon",
+    group: "Basics",
+    title: "App icon and splash screen",
+    summary: "Replace the default icon and the screen shown while the app opens.",
+    body: `
+New apps use a placeholder icon. Open the app's **Icon & splash** tab to use your own logo.
+
+## Set the icon
+
+1. Under **App icon**, drop your logo on the box or press **Choose image**. PNG, JPG, WebP and SVG work. A square image of 512 px or more looks sharpest.
+2. Pick the **Icon background**. It fills the space around the logo.
+3. Move **Logo size** until it looks right in the previews. If your image is already a finished icon with its own background, set it to 100%.
+4. Check the three previews. Android phones cut icons into different shapes, so keep the important part of the logo away from the edges.
+
+## Set the splash screen
+
+The splash screen shows while the app starts, and stays until the design has loaded.
+
+1. Leave **Use the logo** ticked, or untick it to upload a different image, such as a wordmark.
+2. Pick the **Background** color, and a separate one for dark mode if you like.
+3. Set **Image width**. Around 200 dp suits most logos.
+
+## Apply it
+
+Press **Save icon and splash**, then start a new build on the **Build** tab. The icon and splash are part of the installed app, so publishing a design doesn't change them.
+
+> On Android 12 and newer, the system draws the splash itself: your image appears in the middle, inside a circle, on the background color. Small, simple logos look best there.
+
+To go back to the placeholder, press **Use the default icon** and build again.
 `,
   },
   {
@@ -413,12 +513,12 @@ The server address is your panel address plus \`/api/mcp\`, for example \`http:/
 Run this in a terminal (Settings gives you the line with your token filled in):
 
 \`\`\`
-claude mcp add-json mobile-builder '{"type":"http","url":"http://YOUR-SERVER:3000/api/mcp","headers":{"Authorization":"Bearer mb_xxx"}}'
+claude mcp add-json gumoba '{"type":"http","url":"http://YOUR-SERVER:3000/api/mcp","headers":{"Authorization":"Bearer mb_xxx"}}'
 \`\`\`
 
-Add \`--scope user\` at the end to make it available in every folder. Start \`claude\`, type \`/mcp\`, and *mobile-builder* should show as connected.
+Add \`--scope user\` at the end to make it available in every folder. Start \`claude\`, type \`/mcp\`, and *gumoba* should show as connected.
 
-> The shorter form \`claude mcp add --transport http mobile-builder URL --header "Authorization: Bearer mb_xxx"\` also exists, but some Claude Code versions drop the header. The JSON form above avoids that.
+> The shorter form \`claude mcp add --transport http gumoba URL --header "Authorization: Bearer mb_xxx"\` also exists, but some Claude Code versions drop the header. The JSON form above avoids that.
 
 ### Cursor
 
@@ -427,7 +527,7 @@ Open **Settings, MCP, Add new MCP server**, or edit \`~/.cursor/mcp.json\`:
 \`\`\`
 {
   "mcpServers": {
-    "mobile-builder": {
+    "gumoba": {
       "url": "http://YOUR-SERVER:3000/api/mcp",
       "headers": { "Authorization": "Bearer mb_xxx" }
     }
@@ -442,7 +542,7 @@ Create \`.vscode/mcp.json\` in your folder. VS Code uses \`servers\`, not \`mcpS
 \`\`\`
 {
   "servers": {
-    "mobile-builder": {
+    "gumoba": {
       "type": "http",
       "url": "http://YOUR-SERVER:3000/api/mcp",
       "headers": { "Authorization": "Bearer mb_xxx" }
@@ -458,7 +558,7 @@ Open Copilot Chat in **Agent** mode, and the tools appear in the tools list.
 These connect from Anthropic's servers, not from your computer, so the panel must be reachable on the internet with **https** and no port number. Set up a domain first with the [HTTPS guide](/guides/https). Then:
 
 1. In Claude, open **Customize, Connectors**, then **Add custom connector**.
-2. Name it *Mobile Builder*. For the URL, paste the **connector URL** from Settings. It looks like \`https://builder.yourdomain.com/api/mcp/t/mb_xxx\`.
+2. Name it *Gumoba*. For the URL, paste the **connector URL** from Settings. It looks like \`https://builder.yourdomain.com/api/mcp/t/mb_xxx\`.
 3. Leave the OAuth fields empty and press **Add**.
 
 The connector URL holds the token, because Claude connectors can't send a custom header. Treat that URL like a password, and revoke the token in Settings if it leaks. On the free Claude plan you can add one custom connector.
@@ -470,7 +570,7 @@ Without https, Claude Desktop can still connect through a small bridge that runs
 \`\`\`
 {
   "mcpServers": {
-    "mobile-builder": {
+    "gumoba": {
       "command": "npx",
       "args": ["-y", "mcp-remote", "http://YOUR-SERVER:3000/api/mcp/t/mb_xxx", "--allow-http"]
     }

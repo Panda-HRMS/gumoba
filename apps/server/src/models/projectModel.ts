@@ -8,6 +8,8 @@ export type ProjectRow = {
   eas_project_id: string | null;
   target: unknown;
   schema: unknown;
+  branding: unknown;
+  data_key?: string | null;
   published_at: Date | null;
   version: number;
   created_at: Date;
@@ -20,6 +22,7 @@ export type ProjectPatch = Partial<{
   eas_project_id: string | null;
   target: unknown;
   schema: unknown;
+  branding: unknown;
 }>;
 
 const json = (v: unknown) => JSON.stringify(v);
@@ -47,7 +50,7 @@ export const projectModel = (db: Db) => ({
     const vals: unknown[] = [];
     for (const [k, v] of Object.entries(patch)) {
       if (v === undefined) continue;
-      const isJson = k === "target" || k === "schema";
+      const isJson = k === "target" || k === "schema" || k === "branding";
       vals.push(isJson ? json(v) : v);
       sets.push(`${k} = $${vals.length}${isJson ? "::jsonb" : ""}`);
     }

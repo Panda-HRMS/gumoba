@@ -16,7 +16,7 @@ const problem = (r: { status: number; data: any }) => {
 };
 
 function buildServer(call: Call) {
-  const server = new McpServer({ name: "mobile-builder", version: "0.1.0" });
+  const server = new McpServer({ name: "gumoba", version: "0.7.0" });
   const appId = z.string().uuid().describe("App id from list_apps");
 
   server.registerTool(

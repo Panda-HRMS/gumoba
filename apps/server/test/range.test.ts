@@ -22,3 +22,17 @@ describe("isPrivateAddress", () => {
     for (const ip of ["202.155.18.138", "8.8.8.8", "172.32.0.1", "2606:4700::1111"]) expect(isPrivateAddress(ip)).toBe(false);
   });
 });
+
+import { pngSize } from "../src/controllers/assetController";
+describe("pngSize", () => {
+  it("reads the PNG header and rejects other files", () => {
+    const png = Buffer.alloc(33);
+    Buffer.from("89504e470d0a1a0a", "hex").copy(png, 0);
+    png.writeUInt32BE(13, 8);
+    png.write("IHDR", 12, "ascii");
+    png.writeUInt32BE(1024, 16);
+    png.writeUInt32BE(512, 20);
+    expect(pngSize(png)).toEqual({ width: 1024, height: 512 });
+    expect(pngSize(Buffer.from("GIF89a"))).toBeNull();
+  });
+});
