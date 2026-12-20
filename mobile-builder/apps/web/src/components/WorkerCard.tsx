@@ -102,7 +102,7 @@ export function WorkerCard() {
 
         {state === "missing" || state === "failed" ? (
           <p className="field-help">
-            Downloads about 3 GB and uses 5 to 6 GB of disk. Takes 10 to 20 minutes. Building with Gradle on a 4 GB server can still run out of memory; if it does, use EAS Cloud.
+            Downloads about 3 GB and uses 5 to 6 GB of disk. Takes 10 to 20 minutes. Building with Gradle on a 4 GB server can still run out of memory; if it does, use EAS Cloud. Installing accepts the <a href="https://developer.android.com/studio/terms" target="_blank" rel="noreferrer">Android SDK License Agreement</a>.
           </p>
         ) : null}
         {working && status?.message ? <p className="small">{status.message}…</p> : null}

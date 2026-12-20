@@ -1,5 +1,5 @@
 import { createWriteStream, existsSync } from "node:fs";
-import { mkdir, readFile, readdir, rename, rm, statfs } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, rm, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -60,7 +60,21 @@ async function sizeMb(): Promise<number | undefined> {
   }
 }
 
-const FALLBACK_TOOLS = "commandlinetools-linux-13114758_latest.zip";
+/**
+ * Pinned on purpose. Google's newest "latest" command-line tools replace sdkmanager with a wrapper around
+ * the new Android CLI: it ignores --licenses and doesn't write the license files Gradle checks.
+ * Version 19.0 (13114758) is the last with the classic sdkmanager. Override with ANDROID_CMDLINE_TOOLS.
+ */
+const CMDLINE_TOOLS = process.env.ANDROID_CMDLINE_TOOLS ?? "commandlinetools-linux-13114758_latest.zip";
+
+/**
+ * The hashes of the license texts accepted when you run `sdkmanager --licenses` and answer yes.
+ * Written only when sdkmanager didn't write them itself.
+ */
+const LICENSES: Record<string, string[]> = {
+  "android-sdk-license": ["8933bad161af4178b1185d1a37fbf41ea5269c55", "d56f5187479451eabf01fb78af6dfcb131a6481e", "24333f8a63b6825ea9c5514f83c2829b004d1fee"],
+  "android-sdk-preview-license": ["84831b9409646a918e30573bab4c9c91346d8abd"],
+};
 
 async function get(url: string): Promise<Response> {
   try {
@@ -71,27 +85,9 @@ async function get(url: string): Promise<Response> {
   }
 }
 
-async function latestCmdlineTools(write: (s: string) => void): Promise<string> {
-  try {
-    return await readCmdlineToolsUrl();
-  } catch (e) {
-    write(`Could not read the latest tools version (${(e as Error).message}). Using ${FALLBACK_TOOLS}.\n`);
-    return REPO + FALLBACK_TOOLS;
-  }
-}
-
-async function readCmdlineToolsUrl(): Promise<string> {
-  const res = await get(`${REPO}repository2-3.xml`);
-  if (!res.ok) throw new RunError("SDK_DOWNLOAD_FAILED", `could not read the Android repository (HTTP ${res.status})`);
-  const xml = await res.text();
-  const block = /<remotePackage path="cmdline-tools;latest">([\s\S]*?)<\/remotePackage>/.exec(xml)?.[1] ?? "";
-  for (const archive of block.split("<archive>").slice(1)) {
-    if (!/<host-os>linux<\/host-os>/.test(archive)) continue;
-    const url = /<url>([^<]+)<\/url>/.exec(archive)?.[1];
-    if (url) return url.startsWith("http") ? url : REPO + url;
-  }
-  throw new RunError("SDK_DOWNLOAD_FAILED", "could not find the Linux command-line tools in the Android repository");
-}
+const TOOLS_DIR = join(SDK_HOME, "cmdline-tools", "latest");
+/** The new Android CLI ships a bin/android next to a sdkmanager that only forwards to it. */
+const isNewCli = () => existsSync(join(TOOLS_DIR, "bin", "android"));
 
 export async function installSdk(db: Pool, requestId: string): Promise<void> {
   let log = "";
@@ -110,9 +106,10 @@ export async function installSdk(db: Pool, requestId: string): Promise<void> {
     const freeGb = (fs.bavail * fs.bsize) / 1024 ** 3;
     if (freeGb < MIN_FREE_GB) throw new RunError("SDK_NO_SPACE", `only ${freeGb.toFixed(1)} GB free, the Android SDK needs at least ${MIN_FREE_GB} GB`);
 
-    if (!existsSync(join(SDK_HOME, "cmdline-tools", "latest", "bin", "sdkmanager"))) {
+    if (!existsSync(join(TOOLS_DIR, "bin", "sdkmanager")) || isNewCli()) {
+      if (isNewCli()) write("These command-line tools use the new Android CLI, which doesn't accept licenses the old way. Replacing them with version 19.0.\n");
       await report({ message: "Downloading command-line tools" });
-      const url = await latestCmdlineTools(write);
+      const url = CMDLINE_TOOLS.startsWith("http") ? CMDLINE_TOOLS : REPO + CMDLINE_TOOLS;
       write(`Downloading ${url}\n`);
       const zip = "/tmp/android-cmdline-tools.zip";
       const res = await get(url);
@@ -136,7 +133,8 @@ export async function installSdk(db: Pool, requestId: string): Promise<void> {
 
     await report({ message: "Accepting Android SDK licenses" });
     await sdk(["--licenses"], "y\n".repeat(50)).catch((e: Error) => write(`\n${e.message}\n`));
-    if (!existsSync(join(SDK_HOME, "licenses"))) throw new RunError("SDK_LICENSES", "the Android SDK licenses were not accepted. See the log above");
+    await writeLicenses(write);
+    if (!existsSync(join(SDK_HOME, "licenses", "android-sdk-license"))) throw new RunError("SDK_LICENSES", "the Android SDK licenses were not accepted. See the log above");
 
     for (const item of REQUIRED) {
       let done = false;
@@ -166,6 +164,20 @@ export async function installSdk(db: Pool, requestId: string): Promise<void> {
     const msg = e instanceof Error ? e.message : String(e);
     write(`\n${msg}\n`);
     await setState(db, "androidSdk.status", { state: "failed", requestId, log, message: msg, at: new Date().toISOString() } satisfies SdkStatus);
+  }
+}
+
+/** Adds any accepted-license hash that sdkmanager didn't write, keeping the ones already there. */
+async function writeLicenses(write: (s: string) => void): Promise<void> {
+  const dir = join(SDK_HOME, "licenses");
+  await mkdir(dir, { recursive: true });
+  for (const [name, hashes] of Object.entries(LICENSES)) {
+    const file = join(dir, name);
+    const have = (await readFile(file, "utf8").catch(() => "")).split(/\s+/).filter(Boolean);
+    const add = hashes.filter((h) => !have.includes(h));
+    if (!add.length) continue;
+    await writeFile(file, [...have, ...add].map((h) => `\n${h}`).join(""));
+    write(`Recorded acceptance of ${name}.\n`);
   }
 }
 

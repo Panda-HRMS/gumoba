@@ -1,7 +1,8 @@
 /** Bump this with every release. The panel, the server and the worker each report the version they were built with. */
-export const APP_VERSION = "0.11.0";
+export const APP_VERSION = "0.11.1";
 
 export const CHANGELOG: { version: string; changes: string[] }[] = [
+  { version: "0.11.1", changes: ["Fixed: Android SDK install failed with \"licenses were not accepted\" because Google's newest command-line tools changed how licenses work"] },
   {
     version: "0.11.0",
     changes: [
