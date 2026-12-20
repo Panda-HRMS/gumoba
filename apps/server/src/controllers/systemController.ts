@@ -26,6 +26,7 @@ export const systemController = ({ config, db }: Ctx) => ({
             version: (beat.value.version as string | undefined) ?? null,
             sdkHome: beat.value.sdkHome ?? null,
             sdkOnVolume: beat.value.sdkOnVolume ?? null,
+            memory: (beat.value.memory as { ramMb: number; swapMb: number } | undefined) ?? null,
           }
         : null,
       androidSdk: { wanted: get("androidSdk.wanted")?.value ?? null, status: get("androidSdk.status")?.value ?? null },

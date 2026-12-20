@@ -3,7 +3,7 @@ import { APP_VERSION } from "@builder/models";
 import { loadConfig } from "./config";
 import { claim, requeueStale } from "./queue";
 import { runJob } from "./runner";
-import { SDK_HOME, sdkOnVolume, sdkReady, setState, syncSdk } from "./sdk";
+import { SDK_HOME, memory, sdkOnVolume, sdkReady, setState, syncSdk } from "./sdk";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -16,8 +16,8 @@ async function main() {
   await requeueStale(db);
   const startedAt = new Date().toISOString();
   const onVolume = await sdkOnVolume();
-  const beat = () =>
-    setState(db, "worker.heartbeat", { at: new Date().toISOString(), startedAt, sdkHome: SDK_HOME, sdkOnVolume: onVolume, sdkReady: sdkReady(), node: process.version, version: APP_VERSION }).catch(() => undefined);
+  const beat = async () =>
+    setState(db, "worker.heartbeat", { at: new Date().toISOString(), startedAt, sdkHome: SDK_HOME, sdkOnVolume: onVolume, sdkReady: sdkReady(), node: process.version, version: APP_VERSION, memory: await memory() }).catch(() => undefined);
   const sync = () => syncSdk(db).catch((e) => console.error("[worker] sdk", e));
   await beat();
   await sync();

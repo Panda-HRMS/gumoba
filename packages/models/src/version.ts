@@ -1,7 +1,8 @@
 /** Bump this with every release. The panel, the server and the worker each report the version they were built with. */
-export const APP_VERSION = "0.11.1";
+export const APP_VERSION = "0.11.2";
 
 export const CHANGELOG: { version: string; changes: string[] }[] = [
+  { version: "0.11.2", changes: ["Settings shows the server's RAM and swap, and warns with a ready-to-copy command when a Gradle build could run out of memory"] },
   { version: "0.11.1", changes: ["Fixed: Android SDK install failed with \"licenses were not accepted\" because Google's newest command-line tools changed how licenses work"] },
   {
     version: "0.11.0",

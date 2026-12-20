@@ -40,6 +40,17 @@ export async function sdkOnVolume(): Promise<boolean | null> {
   }
 }
 
+/** RAM and swap of the machine, in MB, from /proc/meminfo (the host's, unless Docker limits the container). */
+export async function memory(): Promise<{ ramMb: number; swapMb: number } | null> {
+  try {
+    const info = await readFile("/proc/meminfo", "utf8");
+    const kb = (k: string) => Number(new RegExp(`^${k}:\\s+(\\d+)`, "m").exec(info)?.[1] ?? 0);
+    return { ramMb: Math.round(kb("MemTotal") / 1024), swapMb: Math.round(kb("SwapTotal") / 1024) };
+  } catch {
+    return null;
+  }
+}
+
 export async function getState<T>(db: Pool, key: string): Promise<T | undefined> {
   return (await db.query<{ value: T }>("SELECT value FROM system_state WHERE key = $1", [key])).rows[0]?.value;
 }
