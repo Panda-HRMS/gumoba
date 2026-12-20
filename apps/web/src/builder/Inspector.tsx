@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { CATALOG, type Action, type AppSchema, type Node } from "@builder/schema";
+import { CATALOG, flatten, type Action, type AppSchema, type Node, type Step } from "@builder/schema";
 import { fieldsOf, type Row } from "./data";
 import { Icon, type IconName } from "./icons";
 import { IconInput } from "./IconInput";
@@ -17,6 +17,7 @@ type Props = {
   onMove(dir: -1 | 1): void;
   onDuplicate(): void;
   onParent(): void;
+  onOpenFlow(mode: "press" | "check"): void;
 };
 
 type Style = Record<string, unknown>;
@@ -30,7 +31,7 @@ function clean(n: Node): Node {
 
 const prune = (o: Style) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ""));
 
-export function Inspector({ schema, node, parent, isRoot, onChange, onRemove, onMove, onDuplicate, onParent }: Props) {
+export function Inspector({ schema, node, parent, isRoot, onChange, onRemove, onMove, onDuplicate, onParent, onOpenFlow }: Props) {
   const meta = META[node.type];
   const p = (node.props ?? {}) as Row;
   const st = (node.style ?? {}) as Style;
@@ -73,8 +74,23 @@ export function Inspector({ schema, node, parent, isRoot, onChange, onRemove, on
                 fieldNames={fieldNames}
                 onProp={(v) => setProp(f.key, v)}
                 onNode={(n) => onChange(clean(n))}
+                onOpenFlow={onOpenFlow}
               />
             ))}
+          </Section>
+        ) : null}
+
+        {node.type === "input" || node.type === "scanQr" ? (
+          <Section title="Check the value">
+            {node.onCheck ? (
+              <FlowSummary count={countSteps(node.onCheck.steps)} onEdit={() => onOpenFlow("check")} what="when the field is filled or scanned" />
+            ) : (
+              <>
+                <p className="small muted" style={{ margin: 0 }}>Call your API when this field is filled or scanned, and show ✓ or ✗ under it.</p>
+                <button className="ghost" disabled={!p.name} onClick={() => onOpenFlow("check")}><Icon name="flow" size={15} /> Add a check</button>
+                {!p.name ? <p className="small muted" style={{ margin: 0 }}>Give the field a “Saves as” name first.</p> : null}
+              </>
+            )}
           </Section>
         ) : null}
 
@@ -314,9 +330,27 @@ type FieldProps = {
   fieldNames: string[];
   onProp(v: unknown): void;
   onNode(n: Node): void;
+  onOpenFlow(mode: "press" | "check"): void;
 };
 
-function FieldInput({ f, schema, node, value, fieldNames, onProp, onNode }: FieldProps) {
+function countSteps(steps: Step[]): number {
+  return flatten(steps).length;
+}
+
+function FlowSummary({ count, onEdit, what }: { count: number; onEdit(): void; what: string }) {
+  return (
+    <div className="flow-sum">
+      <Icon name="flow" size={18} />
+      <div>
+        <b>Workflow</b>
+        <span className="small muted">{count} block{count === 1 ? "" : "s"}, runs {what}</span>
+      </div>
+      <button onClick={onEdit}>Edit</button>
+    </div>
+  );
+}
+
+function FieldInput({ f, schema, node, value, fieldNames, onProp, onNode, onOpenFlow }: FieldProps) {
   switch (f.kind) {
     case "text":
       return <Prop label={f.label}><input value={value ?? ""} placeholder={f.placeholder} onChange={(e) => onProp(e.target.value)} /></Prop>;
@@ -391,7 +425,15 @@ function FieldInput({ f, schema, node, value, fieldNames, onProp, onNode }: Fiel
       );
     }
     case "action":
-      return <ActionField schema={schema} action={node.onPress} label={f.label} onChange={(a) => onNode({ ...node, onPress: a })} />;
+      if (node.workflow) return <FlowSummary count={countSteps(node.workflow.steps)} onEdit={() => onOpenFlow("press")} what="when tapped" />;
+      return (
+        <>
+          <ActionField schema={schema} action={node.onPress} label={f.label} onChange={(a) => onNode({ ...node, onPress: a })} />
+          <button className="ghost" onClick={() => onOpenFlow("press")} title="Several steps: check input, call your API, show success or failure">
+            <Icon name="flow" size={15} /> Use a workflow
+          </button>
+        </>
+      );
   }
 }
 

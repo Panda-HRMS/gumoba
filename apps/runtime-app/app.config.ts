@@ -12,6 +12,12 @@ const googlePlugin: [string, { iosUrlScheme: string }][] =
 type Brand = { iconBackground?: string; splashBackground?: string; splashDarkBackground?: string; splashImageWidth?: number };
 const brand: Brand = (tenant as { branding?: Brand }).branding ?? {};
 const splashBg = brand.splashBackground ?? "#FFFFFF";
+// The app's own API (workflows) may also use plain http, for example on a local network.
+const apiBase = (tenant.schema as { api?: { baseUrl?: string; endpoints?: { path?: string }[] } }).api;
+const plainHttp =
+  String(tenant.apiUrl).startsWith("http://") ||
+  String(apiBase?.baseUrl ?? "").startsWith("http://") ||
+  Boolean(apiBase?.endpoints?.some((e) => String(e.path ?? "").startsWith("http://")));
 
 const config: ExpoConfig = {
   name: tenant.name,
@@ -43,8 +49,8 @@ const config: ExpoConfig = {
         ...tenant.buildProperties,
         android: {
           ...tenant.buildProperties.android,
-          // Android blocks plain http by default. Allow it only when the server has no https address yet.
-          ...(String(tenant.apiUrl).startsWith("http://") ? { usesCleartextTraffic: true } : {}),
+          // Android blocks plain http by default. Allow it only when the app has to call an http:// address.
+          ...(plainHttp ? { usesCleartextTraffic: true } : {}),
         },
       },
     ],
@@ -56,7 +62,6 @@ const config: ExpoConfig = {
   extra: {
     slug: tenant.slug,
     apiUrl: tenant.apiUrl,
-    dataKey: (tenant as { dataKey?: string }).dataKey ?? "",
     ...(tenant.easProjectId ? { eas: { projectId: tenant.easProjectId } } : {}),
   },
 };

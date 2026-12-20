@@ -79,72 +79,6 @@ Every design is stored as JSON. You can see and paste it under **App info**, in 
 `,
   },
   {
-    slug: "data-api",
-    group: "Basics",
-    title: "Data on the server (CRUD API)",
-    summary: "Tables every phone shares, with a REST API for other programs.",
-    body: `
-Data **On the phone** belongs to one phone. For a booking app, a shop with several cashiers, or anything people share, store it **On the Gumoba server** instead. Every installed copy of the app reads and writes the same table, and you can see and edit the rows in the panel.
-
-## Make a server table
-
-1. Open the app's **Design** tab and the **Data** panel.
-2. Type a name, such as \`bookings\`, choose **On the Gumoba server**, and press **Add**.
-3. Add the fields, such as \`customer\` (text), \`date\` (date) and \`status\` (text).
-4. Use it in lists, charts and forms like any other data source. Buttons with **Save the form**, **Update this row** and **Delete this row** create, change and delete rows on the server.
-5. **Publish**. Sample rows in the design are added the first time, while the table is empty.
-
-Open the app's **Data** tab to see the rows, delete them, and copy the address and the key.
-
-## The API
-
-Every server table gets a REST API. The address and the key are on the **Data** tab.
-
-| Request | Does | Answers |
-|---|---|---|
-| \`GET /api/data/{app}/{table}\` | Lists rows | \`200\` and a JSON array. The total is in the \`X-Total-Count\` header. |
-| \`GET /api/data/{app}/{table}/{id}\` | Reads one row | \`200\` and the row |
-| \`POST /api/data/{app}/{table}\` | Creates a row | \`201\`, the new row, and a \`Location\` header |
-| \`PUT /api/data/{app}/{table}/{id}\` | Replaces a row | \`200\` and the row |
-| \`PATCH /api/data/{app}/{table}/{id}\` | Changes the fields you send | \`200\` and the row |
-| \`DELETE /api/data/{app}/{table}/{id}\` | Deletes a row | \`204\` and no body |
-
-Send the key in the \`X-Api-Key\` header, and bodies as JSON with \`Content-Type: application/json\`. Every row has \`id\`, \`createdAt\` and \`updatedAt\`, set by the server.
-
-\`\`\`
-curl -H "X-Api-Key: gd_..." "http://your-server:4000/api/data/booking/bookings?status=Pending&sort=date&order=asc"
-
-curl -X POST -H "X-Api-Key: gd_..." -H "Content-Type: application/json" \\
-  -d '{"customer":"Dewi","date":"2026-12-20","status":"Pending"}' \\
-  http://your-server:4000/api/data/booking/bookings
-\`\`\`
-
-## Reading lists
-
-- \`limit\` (default 100, at most 500) and \`offset\` page through rows.
-- \`sort\` takes \`id\`, \`createdAt\`, \`updatedAt\` or any field. Number fields sort as numbers. \`order\` is \`asc\` or \`desc\`.
-- Any other option filters by an exact value, such as \`?status=Confirmed\`.
-
-## Errors
-
-| Code | Means |
-|---|---|
-| \`400\` | The body isn't one JSON object, the JSON is broken, or a query option is wrong |
-| \`401\` | The \`X-Api-Key\` header is missing or wrong |
-| \`404\` | No such app, table or row. A table must exist in the design as **On the Gumoba server**. |
-| \`409\` | The table already holds 50,000 rows |
-| \`413\` | The row is larger than 64 KB |
-| \`415\` | The body isn't sent as \`application/json\` |
-| \`422\` | A field has the wrong type, such as text in a number field. The answer lists each one. |
-
-Fields that are numbers, true/false or dates are checked. Numbers sent as text, like \`"12"\`, are accepted and stored as numbers. Fields the design doesn't know are kept, so other programs can store extra values.
-
-## The key
-
-The key is built into the app when it's built, so anyone who has the app can find it. Treat server tables as data shared with your users, not as a secret store. **New key** on the **Data** tab stops the old key at once; installed apps need a new build to keep working.
-`,
-  },
-  {
     slug: "icon",
     group: "Basics",
     title: "App icon and splash screen",
@@ -274,6 +208,87 @@ Laravel \`Route::apiResource('products', ProductController::class)\` and most ge
 ## Keys and safety
 
 Headers and query values are built into the published design, and anyone who has the app can read them. Only use keys meant for public apps (read-only keys, keys limited by domain or app, row-level rules). Keep secret server keys on your server and expose a small API of your own instead.
+`,
+  },
+  {
+    slug: "workflows",
+    group: "Building",
+    title: "Workflows: buttons that call your API",
+    summary: "Check input, call your own API, then show a success or failure pop-up, by dragging blocks.",
+    body: `
+A **workflow** is a list of steps a button runs when it is tapped, or a field runs when it is filled or scanned. You build it by dragging blocks, the same way you build a screen. The steps run on the phone; your data and rules stay in **your own API**, on your own server.
+
+## 1. Add your endpoints
+
+Open the builder, then **API endpoints** in the left bar.
+
+1. **Base URL**: the address of your API, for example \`https://api.yourshop.com\`.
+2. **Headers for every call**: for example \`Authorization\` = \`Bearer {{app.token}}\` (see *Login token* below).
+3. **New endpoint**: give it a name (\`checkItem\`), a method (\`GET\`) and a path (\`/items/{code}\`). A name in braces is filled in by each workflow.
+4. **When is it a success?** HTTP 2xx always counts. Many APIs answer 200 with \`{"status": false}\`; tick **and body field** \`status\` equals \`true\` for those.
+5. **Run test** with an example value. Pick *Success message* in the list above the answer, then click \`"message"\` in the answer: the path is filled in for you. Do the same for the failure message and the data.
+
+## 2. Check a field when it is filled or scanned
+
+Select the text field (or the QR scanner), then **Check the value → Add a check**. Drag **Call API** in, choose \`checkItem\`, set the path value \`code\` to **form › Data lama** with the **+** button, and type \`lama\` in **Save result as**.
+
+On the phone: when the user leaves the field, presses Enter or scans a code, a spinner shows in the field, then ✓ with the API's message, or ✗ with its error. What the check saved (\`lama\`) can be used by every button on the same screen, for example \`{{lama.data.id}}\`.
+
+## 3. Build the button's workflow
+
+Select the button, then **Use a workflow**. **Start from an example** gives the usual flow; or drag blocks in yourself:
+
+| Block | What it does |
+|---|---|
+| Validate input | Required, length, number range, format, must differ from or match another field. A failed rule shows in red under the field and stops the workflow. |
+| Call API | Calls an endpoint. Fill path values, body and query by picking values. **Save result as** keeps the answer for later blocks. |
+| If / Else | Yes and No each get their own blocks. *“hasil succeeded”* uses the endpoint's success rule. |
+| Set value | Puts a value in a form field, a variable, or the app (kept after the app closes, like a token). |
+| Success / failure / toast | A pop-up with a title and a message, for example \`{{hasil.message}}\`. |
+| Ask to confirm | “Are you sure?”. Cancel stops the workflow. |
+| Go to screen, Go back, Clear form, Refresh lists | What happens next. |
+| For each item, Wait, Stop here, Other action | Loops, pauses, stopping, and the older one-step actions. |
+
+Click a block to change it on the right. Drag blocks to reorder them, or into the Yes or No side. **List** at the top shows the same workflow as a list with up and down buttons.
+
+### Example: old code and new code
+
+1. **Validate input**: \`dataBaru\` required, at least 3 characters, must differ from \`dataLama\`.
+2. **Call API** \`updateData\` (\`PUT /items/{id}\`): \`id\` = \`{{lama.data.id}}\`, body \`kodeLama\` = \`{{form.dataLama}}\`, \`kodeBaru\` = \`{{form.dataBaru}}\`. Save as \`hasil\`, *Keep going if it fails*.
+3. **If / Else**: \`hasil\` succeeded.
+   - Yes: **Success** pop-up *Berhasil* with \`{{hasil.message}}\`, then **Clear form**.
+   - No: **Failure** pop-up *Gagal* with \`{{hasil.error ?? Coba lagi nanti}}\`.
+
+\`?? text\` shows the text when the API sends no message.
+
+## 4. Loading
+
+With nothing selected, the right side shows **While it runs**: a spinner in the button (default), a loading pop-up with your text, or nothing. The form is locked while a workflow runs, so it can't be sent twice.
+
+## 5. Test it before you build
+
+**Run workflow** sends real requests to your API through the Gumoba server and lists each block: the request, the answer, the branch taken, and the pop-up that would show. Tick **Run the field checks first** to fill values like \`lama\` the way the phone does.
+
+The test goes through your Gumoba server, which blocks private and local addresses. To test an API on your own network, set \`HTTP_TEST_ALLOW_PRIVATE=true\` for the server.
+
+## Values you can pick
+
+| Value | Means |
+|---|---|
+| \`{{form.name}}\` | A field on the screen (its “Saves as” name) |
+| \`{{lama.data.id}}\`, \`{{lama.message}}\`, \`{{lama.error}}\` | A saved API result |
+| \`{{user.email}}\` | The signed-in Google user |
+| \`{{app.token}}\` | A value saved in the app |
+| \`{{item.id}}\`, \`{{params.id}}\` | The list row, or what the screen was opened with |
+| \`{{now}}\`, \`{{today}}\` | Date and time |
+
+## Login token
+
+Anything typed into the app's headers is inside the app, so anyone can read it. For a real login: a login screen's button calls your \`login\` endpoint, then **Set value → The app**, name \`token\`, value \`{{login.data.token}}\`. Every call then sends \`Bearer {{app.token}}\`. A sign-out button sets \`token\` to empty.
+
+## Plain http
+
+\`http://\` addresses work (the app allows them only when you use one), but anyone on the same network can read the traffic. Use https for real users.
 `,
   },
   {

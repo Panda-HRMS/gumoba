@@ -1,9 +1,16 @@
 {
   "name": "mobile-builder",
   "private": true,
-  "version": "0.9.0",
-  "workspaces": ["packages/*", "apps/server", "apps/web", "apps/worker-build"],
-  "engines": { "node": "^22.13.0 || ^24.3.0 || >=26.0.0" },
+  "version": "0.10.0",
+  "workspaces": [
+    "packages/*",
+    "apps/server",
+    "apps/web",
+    "apps/worker-build"
+  ],
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
+  },
   "scripts": {
     "build:packages": "npm run build -w @builder/core && npm run build -w @builder/models && npm run build -w @builder/schema",
     "postinstall": "npm run build:packages",
@@ -13,7 +20,8 @@
     "dev:worker": "npm run dev -w @builder/worker-build",
     "dev:app": "npm --prefix apps/runtime-app start",
     "typecheck": "npm run typecheck --workspaces --if-present && npm --prefix apps/runtime-app run typecheck",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "sync:engine": "node scripts/sync-engine.mjs"
   },
   "devDependencies": {
     "typescript": "~5.9.3"

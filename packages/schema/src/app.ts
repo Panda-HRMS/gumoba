@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ActionSchema } from "./actions";
 import { NodeSchema } from "./nodes";
+import { ApiLibrarySchema } from "./workflow/schema";
 
 const ident = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).max(63);
 const color = z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/);
@@ -36,7 +37,7 @@ export const ApiConfigSchema = z.strictObject({
 
 export const DataSourceSchema = z.strictObject({
   id: ident,
-  provider: z.enum(["sqlite", "server", "rest", "supabase", "firebase", "platform"]),
+  provider: z.enum(["sqlite", "rest", "supabase", "firebase", "platform"]),
   collection: ident.optional(),
   fields: z.array(FieldSchema).max(100).optional(),
   url: z.string().refine((u) => u.startsWith("https://"), "Must start with https://").optional(),
@@ -101,6 +102,8 @@ export const AppSchema = z.strictObject({
       })
       .optional(),
   }),
+  /** The app's own API endpoints, called from workflows. */
+  api: ApiLibrarySchema.optional(),
   dataSources: z.array(DataSourceSchema).max(50).default([]),
   screens: z.array(ScreenSchema).min(1).max(100),
 });

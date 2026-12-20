@@ -11,7 +11,6 @@ import {
 import { blankSchema, permissionsFor, validateSchema } from "@builder/schema";
 import type { Ctx } from "../app";
 import { fail, parse } from "../lib/http";
-import { dataController } from "./dataController";
 import { projectModel, type ProjectPatch } from "../models/projectModel";
 import { projectSummary, projectView } from "../views/present";
 
@@ -86,8 +85,7 @@ export const projectController = (ctx: Ctx) => {
       const v = validateSchema(row.schema);
       if (!v.ok) return fail(reply, 422, "SCHEMA_INVALID", v.issues);
       const done = await projects.publish(row.id);
-      const seeded = await dataController(ctx).seed(done!);
-      return { project: projectView(done!), seeded };
+      return { project: projectView(done!) };
     },
 
     async permissions(req: FastifyRequest<{ Params: IdParams }>, reply: FastifyReply) {

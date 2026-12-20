@@ -5,11 +5,14 @@ import { useRunAction } from "../../engine/actions";
 import { useField } from "../../engine/form";
 import { useTheme } from "../../theme";
 import type { NodeProps } from "../../types";
+import { useFieldCheck } from "../../workflow/useFieldCheck";
+import { StatusLine } from "../input/FieldStatus";
 
 export function ScanQr({ node, ctx }: NodeProps) {
   const t = useTheme();
   const run = useRunAction();
   const field = useField(node.props?.name);
+  const check = useFieldCheck(node, ctx);
   const [perm, request] = useCameraPermissions();
   const [open, setOpen] = useState(false);
   const locked = useRef(false);
@@ -27,14 +30,19 @@ export function ScanQr({ node, ctx }: NodeProps) {
     locked.current = true;
     setOpen(false);
     field.set(data);
-    run(node.onPress, { ...ctx, params: { ...ctx.params, scanned: data } });
+    if (node.onCheck) void check.check(data);
+    else run(node.onPress, { ...ctx, params: { ...ctx.params, scanned: data } });
   };
 
   if (!open) {
+    const busy = check.state?.status === "checking";
     return (
-      <Pressable onPress={start} style={[{ backgroundColor: t.primary, borderRadius: t.radius, padding: 12, alignItems: "center" }, node.style]}>
-        <Text style={{ color: "#fff", fontWeight: "600" }}>{node.props?.label ?? "Scan QR code"}</Text>
-      </Pressable>
+      <View style={[{ gap: 6 }, node.style]}>
+        <Pressable onPress={start} disabled={busy} style={{ backgroundColor: t.primary, borderRadius: t.radius, padding: 12, alignItems: "center", opacity: busy ? 0.7 : 1 }}>
+          <Text style={{ color: "#fff", fontWeight: "600" }}>{busy ? "Checking…" : field.value && check.hasCheck ? `${field.value}  ·  scan again` : node.props?.label ?? "Scan QR code"}</Text>
+        </Pressable>
+        <StatusLine state={check.state?.status === "ok" || check.state?.status === "fail" ? check.state : undefined} />
+      </View>
     );
   }
 

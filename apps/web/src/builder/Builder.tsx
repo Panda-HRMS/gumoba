@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } fro
 import { CATALOG, NODE_TYPES, entryOf, validateSchema, type AppSchema, type Node, type NodeType } from "@builder/schema";
 import { sampleSource } from "./data";
 import { DataPanel } from "./DataPanel";
+import { ApiPanel } from "./flow/ApiPanel";
+import { WorkflowEditor } from "./flow/WorkflowEditor";
 import { Icon, Ion, type IconName } from "./icons";
 import { Inspector } from "./Inspector";
 import { Layers } from "./Layers";
@@ -14,7 +16,7 @@ import { CLIP_MIME, fromClip, mergeSources, pasteTarget, toClip } from "./clipbo
 import { getAt, moveSibling, place, removeAt, replaceAt, type Path, type Target } from "./tree";
 
 type Props = { value: AppSchema; tablet?: boolean; onSave(s: AppSchema): Promise<boolean> };
-type Panel = "insert" | "layers" | "screens" | "data";
+type Panel = "insert" | "layers" | "screens" | "data" | "api";
 type Payload = { kind: "new"; type: NodeType } | { kind: "move"; path: Path };
 
 const PANELS: { id: Panel; label: string; icon: IconName }[] = [
@@ -22,11 +24,14 @@ const PANELS: { id: Panel; label: string; icon: IconName }[] = [
   { id: "layers", label: "Layers", icon: "layers" },
   { id: "screens", label: "Screens and app", icon: "pages" },
   { id: "data", label: "Data", icon: "database" },
+  { id: "api", label: "API endpoints", icon: "api" },
 ];
 const HISTORY = 80;
 const DEVICES = { phone: { w: 390, h: 844 }, tablet: { w: 820, h: 1180 } };
 const ZOOMS = [0.5, 0.75, 1];
-const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+// While a full-screen editor (workflow, endpoint) is open, the builder's own shortcuts stay off.
+const isTyping = (t: EventTarget | null) =>
+  Boolean(document.querySelector(".ov")) || (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)));
 const store = {
   get: (k: string) => {
     try {
@@ -56,6 +61,7 @@ export function Builder({ value, tablet: tabletDefault = false, onSave }: Props)
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
+  const [flow, setFlow] = useState<"press" | "check" | null>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const note = (text: string) => {
     setFlash(text);
@@ -357,6 +363,7 @@ export function Builder({ value, tablet: tabletDefault = false, onSave }: Props)
             {panel === "layers" ? <Layers root={root} selected={selected} onSelect={setSelected} /> : null}
             {panel === "screens" ? <PagesPanel schema={draft} screenIdx={idx} onChange={commit} onScreen={goScreen} /> : null}
             {panel === "data" ? <DataPanel schema={draft} onChange={commit} /> : null}
+            {panel === "api" ? <ApiPanel schema={draft} onChange={commit} /> : null}
           </div>
           <div className={`resizer${resizing ? " on" : ""}`} onMouseDown={() => setResizing(true)} role="separator" aria-orientation="vertical" aria-label="Resize panel" />
         </aside>
@@ -493,6 +500,7 @@ export function Builder({ value, tablet: tabletDefault = false, onSave }: Props)
               }}
               onDuplicate={duplicateSelected}
               onParent={() => setSelected(selected.slice(0, -1))}
+              onOpenFlow={setFlow}
             />
           ) : (
             <div className="insp-empty">
@@ -503,6 +511,26 @@ export function Builder({ value, tablet: tabletDefault = false, onSave }: Props)
           )}
         </aside>
       </div>
+      {flow && selectedNode && selected ? (
+        <WorkflowEditor
+          schema={draft}
+          root={root}
+          node={selectedNode}
+          mode={flow}
+          value={flow === "press" ? selectedNode.workflow : selectedNode.onCheck}
+          onChange={(wf) => {
+            const key = flow === "press" ? "workflow" : "onCheck";
+            const next = { ...selectedNode, [key]: wf } as Node;
+            if (!wf) delete (next as Record<string, unknown>)[key];
+            commit(withRoot(draft, replaceAt(root, selected, next)));
+          }}
+          onClose={() => setFlow(null)}
+          onOpenApi={() => {
+            setFlow(null);
+            setPanel("api");
+          }}
+        />
+      ) : null}
     </EdContext.Provider>
   );
 }

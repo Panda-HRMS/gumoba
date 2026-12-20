@@ -1,7 +1,19 @@
 /** Bump this with every release. The panel, the server and the worker each report the version they were built with. */
-export const APP_VERSION = "0.9.0";
+export const APP_VERSION = "0.10.0";
 
 export const CHANGELOG: { version: string; changes: string[] }[] = [
+  {
+    version: "0.10.0",
+    changes: [
+      "API endpoints panel: base URL, shared headers, named endpoints, success rule and where the message is",
+      "Test an endpoint from the panel and click a value in the answer to use it as the message or data",
+      "Workflows for buttons, built by dragging blocks: validate, call API, if/else, set value, success or failure pop-up, go to screen and more",
+      "Field checks: a field can call your API when it is filled or scanned and show ✓ or ✗ under it",
+      "Spinner in the button or a loading pop-up while a workflow runs; the form is locked so it can't be sent twice",
+      "Run a workflow against your real API from the panel, step by step",
+    ],
+  },
+  { version: "0.9.1", changes: ["Removed the built-in server tables and data API. Apps call your own API through REST data sources."] },
   {
     version: "0.9.0",
     changes: [

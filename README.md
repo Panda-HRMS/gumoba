@@ -38,10 +38,16 @@ It's built for the kind of apps small teams and small businesses actually use: a
 
 **Data**
 - Local tables stored on the phone with SQLite
-- Shared tables on your Gumoba server, with a built-in CRUD REST API (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and a table viewer in the panel
 - Any REST API: `GET`, `POST`, `PUT`, `PATCH` and `DELETE`, with headers, custom paths and query values
 - Sensible handling of every status class: redirects are followed, `4xx` errors show the API's own message, and `5xx` errors are retried for safe methods only (a `POST` is never sent twice)
 - A **Test** button in the builder that calls your API and shows the real status code, timing and fields
+
+**Workflows for your own API**
+- Register your API's endpoints once: base URL, shared headers, and a success rule for APIs that answer `200` with `{"status": false}`
+- Test an endpoint from the panel, then click a value in the answer to use it as the message or data
+- Give a button a workflow by dragging blocks: validate input, call API, if/else, set value, success or failure pop-up, go to screen, loops
+- Field checks: call your API when a field is filled or a code is scanned, and show ✓ or ✗ under it
+- Spinner in the button or a loading pop-up while it runs, and a step-by-step test run against your real API
 
 **Accounts and backup**
 - Google sign-in with a ready-made profile card
@@ -262,15 +268,6 @@ The script rebuilds every service, uses the ARM64 file by itself on Apple Silico
 6. Copy the APK to an Android phone and open it. Allow installs from that source when Android asks, then tap **Install**.
 
 From now on, changing the design and pressing **Publish** is enough. The app picks it up the next time it opens. Build again only after changing the app name, icon, permissions or Android versions.
-
-### Try a sample app
-
-[`samples/booking-app.json`](samples/booking-app.json) is a complete booking app for a barbershop: a dashboard, a booking list with confirm, cancel and delete buttons, a form for new bookings, and a list of services. It stores its data on the Gumoba server, so it exercises every CRUD operation.
-
-1. Create an app named **Booking** (its slug becomes `booking`).
-2. Open **App info → Design JSON**, paste the file's contents, and save.
-3. Press **Publish**. Sample services and bookings are added to the server.
-4. Open the **Data** tab to see the rows and copy ready-made `curl` commands for each request.
 
 ## Building the app
 

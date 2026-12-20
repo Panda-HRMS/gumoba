@@ -1,3 +1,5 @@
+import type { ApiLibrary, Workflow } from "./workflow/engine";
+
 export type Row = Record<string, any>;
 
 export type Action =
@@ -33,13 +35,15 @@ export type Node = {
   item?: Node;
   source?: string;
   onPress?: Action;
+  workflow?: Workflow;
+  onCheck?: Workflow;
 };
 
 export type Field = { name: string; type: "text" | "number" | "boolean" | "date" | "image"; required?: boolean };
 
 export type DataSource = {
   id: string;
-  provider: "sqlite" | "server" | "rest" | "supabase" | "firebase" | "platform";
+  provider: "sqlite" | "rest" | "supabase" | "firebase" | "platform";
   collection?: string;
   fields?: Field[];
   url?: string;
@@ -84,6 +88,7 @@ export type AppSchema = {
     auth?: { google?: { enabled: boolean; webClientId: string; iosClientId?: string }; required?: boolean };
     backup?: { googleDrive?: boolean; daily?: boolean };
   };
+  api?: ApiLibrary;
   dataSources: DataSource[];
   screens: Screen[];
 };

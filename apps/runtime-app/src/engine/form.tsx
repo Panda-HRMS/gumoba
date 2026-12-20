@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Row } from "../types";
 
-type FormApi = { values: Row; set(name: string, value: unknown): void; reset(): void };
+type FormApi = { values: Row; set(name: string, value: unknown): void; reset(): void; busy?: boolean; setBusy?(b: boolean): void };
 
 export const FormContext = createContext<FormApi | null>(null);
 

@@ -10,6 +10,7 @@ import { DataProvider } from "./src/data/DataProvider";
 import { useSchema } from "./src/hooks/useSchema";
 import { Navigator } from "./src/screens/Navigator";
 import { ThemeProvider } from "./src/theme";
+import { AppWorkflowProvider } from "./src/workflow/WorkflowProvider";
 
 registerComponents();
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -28,10 +29,12 @@ export default function App() {
         <AuthProvider schema={schema}>
           <DataProvider schema={schema} slug={slug}>
             <BackupProvider schema={schema} slug={slug}>
-              <StatusBar style="auto" />
-              <SignInGate schema={schema}>
-                <Navigator schema={schema} />
-              </SignInGate>
+              <AppWorkflowProvider slug={slug}>
+                <StatusBar style="auto" />
+                <SignInGate schema={schema}>
+                  <Navigator schema={schema} />
+                </SignInGate>
+              </AppWorkflowProvider>
             </BackupProvider>
           </DataProvider>
         </AuthProvider>

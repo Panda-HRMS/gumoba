@@ -121,6 +121,13 @@ CREATE TABLE app_records (
 );
 CREATE INDEX app_records_lookup ON app_records (project_id, collection, id);`,
   },
+  {
+    // The built-in data API was removed again; apps call your own API instead.
+    id: 8,
+    sql: `
+DROP TABLE IF EXISTS app_records;
+ALTER TABLE projects DROP COLUMN IF EXISTS data_key;`,
+  },
 ];
 
 export async function migrate(db: Db): Promise<void> {

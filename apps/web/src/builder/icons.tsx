@@ -68,6 +68,10 @@ const PATHS = {
   vertical: "M12 4v16M8 16l4 4 4-4",
   horizontal: "M4 12h16M16 8l4 4-4 4",
   zoom: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M8 11h6M11 8v6",
+  api: "M4 12h3l2-6 4 12 2-6h5",
+  flow: "M5 4h14v5H5zM5 15h6v5H5zM13 15h6v5h-6zM12 9v3M8 15v-3h8v3",
+  play: "M7 5l12 7-12 7z",
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
   alert: "M12 8v5M12 16h.01M10.3 4l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0z",
 } as const;
 

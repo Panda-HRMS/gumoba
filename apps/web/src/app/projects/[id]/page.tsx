@@ -6,18 +6,16 @@ import type { Project, TargetConfig } from "@builder/models";
 import type { AppSchema } from "@builder/schema";
 import { Builder } from "@/builder/Builder";
 import { BrandingPanel } from "@/components/BrandingPanel";
-import { DataApiPanel } from "@/components/DataApiPanel";
 import { BuildPanel } from "@/components/BuildPanel";
 import { SchemaEditor } from "@/components/SchemaEditor";
 import { Shell } from "@/components/Shell";
 import { TargetForm } from "@/components/TargetForm";
 import { api, errorText } from "@/lib/api";
 
-type Tab = "design" | "data" | "brand" | "device" | "build" | "info";
+type Tab = "design" | "brand" | "device" | "build" | "info";
 type Res = { project: Project; warnings: string[] };
 const TABS: [Tab, string][] = [
   ["design", "Design"],
-  ["data", "Data"],
   ["brand", "Icon & splash"],
   ["device", "Devices"],
   ["build", "Build"],
@@ -97,7 +95,6 @@ export default function ProjectPage() {
             {tab === "device" ? (
               <div className="card"><TargetForm value={p.target} available={available} onSave={async (target: TargetConfig) => void (await save({ target }, "Device settings saved."))} /></div>
             ) : null}
-            {tab === "data" ? <DataApiPanel projectId={p.id} /> : null}
             {tab === "brand" ? (
               <BrandingPanel
                 projectId={p.id}

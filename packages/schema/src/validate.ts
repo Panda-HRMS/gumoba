@@ -1,6 +1,7 @@
 import { AppSchema } from "./app";
 import { entryOf } from "./catalog";
 import type { Node } from "./nodes";
+import { flatten, type Workflow } from "./workflow/engine";
 
 export type Issue = { path: string; message: string };
 export type ValidationResult = { ok: true; schema: AppSchema } | { ok: false; issues: Issue[] };
@@ -37,7 +38,6 @@ export function validateSchema(input: unknown): ValidationResult {
     if (sources.has(d.id)) add(`dataSources.${i}.id`, `Duplicate data source id: ${d.id}`);
     sources.set(d.id, d);
     if (d.provider === "sqlite" && !d.fields?.length) add(`dataSources.${i}.fields`, "SQLite table needs at least one field");
-    if (d.provider === "server" && !d.fields?.length) add(`dataSources.${i}.fields`, "A server table needs at least one field");
     if (d.provider === "rest" && !d.url) add(`dataSources.${i}.url`, "REST source needs a URL");
     if (d.api && d.provider !== "rest") add(`dataSources.${i}.api`, "API settings only apply to REST sources");
     for (const k of ["list", "create", "update", "remove"] as const) {
@@ -60,6 +60,21 @@ export function validateSchema(input: unknown): ValidationResult {
     add("app.navigation.tabs", "Tab navigation needs at least one screen");
   }
 
+  const endpoints = new Set<string>();
+  schema.api?.endpoints.forEach((e, i) => {
+    if (endpoints.has(e.id)) add(`api.endpoints.${i}.id`, `Duplicate endpoint name: ${e.id}`);
+    endpoints.add(e.id);
+    if (!/^https?:\/\//.test(e.path) && !schema.api?.baseUrl) add(`api.endpoints.${i}.path`, `${e.id} needs a base URL or a full https:// address`);
+  });
+  const checkFlow = (wf: Workflow | undefined, where: string) => {
+    if (!wf) return;
+    for (const st of flatten(wf.steps)) {
+      if (st.kind === "callApi" && !endpoints.has(st.endpoint)) add(where, `Workflow calls an endpoint that does not exist: ${st.endpoint}`);
+      if (st.kind === "navigate" && !screenIds.has(st.screen)) add(where, `Workflow opens a screen that does not exist: ${st.screen}`);
+      if (st.kind === "refresh" && st.source && !sources.has(st.source)) add(where, `Workflow refreshes data that does not exist: ${st.source}`);
+    }
+  };
+
   let total = 0;
   schema.screens.forEach((screen, si) => {
     walk(screen.root, (node, depth) => {
@@ -74,6 +89,8 @@ export function validateSchema(input: unknown): ValidationResult {
       if (node.type === "list" && !node.item) add(where, "List needs an item template");
       if (node.children?.length && !entry.container) add(where, `${node.type} cannot contain other components`);
 
+      checkFlow(node.workflow, where);
+      checkFlow(node.onCheck, where);
       const a = node.onPress;
       if (a?.action === "navigate" && !screenIds.has(a.screen)) add(where, `Opens a screen that does not exist: ${a.screen}`);
       if (a && "source" in a && !sources.has(a.source)) add(where, `Data source does not exist: ${a.source}`);

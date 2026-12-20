@@ -15,8 +15,8 @@ const PROPS: Record<string, string> = {
   settingRow: "icon, color (icon tile color), title, subtitle, status + statusColor (a warning line), badge + badgeColor (a pill on the right), chevron (default true when it has onPress), card (default true). Use onPress for what it opens.",
   profileCard: "showProvider, avatarSize, signedOutTitle, signedOutText. Shows the signed-in Google user, or a sign-in button. Needs app.auth.google.",
   backupCard: "title. Back up now and Restore buttons for Google Drive. Needs app.backup.googleDrive.",
-  button: "label, variant (primary|outline|danger). Set onPress to an action.",
-  input: "name (form field it saves to), label, placeholder, keyboard (number|email), multiline, secure.",
+  button: "label, variant (primary|outline|danger). Set onPress to an action, or workflow to a list of steps.",
+  input: "name (form field it saves to), label, placeholder, keyboard (number|email), multiline, secure. Optional onCheck workflow: runs when the field is left or submitted and shows ✓ or ✗ under it.",
   switch: "name, label.",
   select: "name, label, options (array of strings).",
   list: "source (data source id), item (one node, the template for each row; use $item.<field>), limit, emptyText, where ({field: value}).",
@@ -30,7 +30,7 @@ const PROPS: Record<string, string> = {
   loading: "no props.",
   emptyState: "text, icon.",
   imagePicker: "name, label.",
-  scanQr: "name, label; optional onPress.",
+  scanQr: "name, label; optional onPress, or an onCheck workflow run on the scanned value.",
   voiceInput: "name, placeholder, lang (e.g. id-ID).",
 };
 
@@ -65,7 +65,6 @@ A raised round button in the middle of the tab bar: "navigation": { "type": "tab
 
 Ids for screens, data sources and fields: letters, digits and underscores, starting with a letter.
 Seed values may use "$daysAgo:N" or "$daysAhead:N" for dates.
-provider "server" stores the table on the Gumoba server (shared by every phone, same fields and seed as sqlite).
 
 A node: { "type": "<type>", "props": {...}, "style": {...}, "children": [nodes], "item": node, "source": "<data source id>", "onPress": <action> }
 Only container types may have children: ${Object.entries(CATALOG).filter(([, e]) => "container" in e && e.container).map(([t]) => t).join(", ")}.
@@ -86,6 +85,25 @@ Actions (onPress):
 - { "action": "showToast", "message": "..." }
 - { "action": "openUrl", "url": "https://..." }
 - { "action": "notify", "title": "...", "body": "..." }
+
+The app's own API and workflows (for apps that call a separate backend):
+"api": { "baseUrl": "https://api.shop.com", "headers": { "Authorization": "Bearer {{app.token}}" },
+         "success": { "field": "status", "equals": true }, "messagePath": "message", "errorPath": "error.message",
+         "endpoints": [ { "id": "checkItem", "method": "GET", "path": "/items/{code}" },
+                        { "id": "updateItem", "method": "PUT", "path": "/items/{id}", "body": { "source": "app" } } ] }
+A call succeeds when HTTP is 2xx and, if "success" is set, the body field equals the value. Endpoints may override success, messagePath, errorPath, dataPath.
+A workflow: { "loading": "button|modal|none", "loadingText": "...", "steps": [ step, ... ] }. Every step has a unique "id" and a "kind":
+- { "kind": "validate", "rules": [ { "field": "newCode", "label": "New code", "required": true, "minLength": 3, "notEqualsField": "oldCode", "pattern": "^A", "message": "..." } ] }
+- { "kind": "callApi", "endpoint": "updateItem", "params": { "id": "{{old.data.id}}" }, "body": { "code": "{{form.newCode}}" }, "query": {}, "saveAs": "result", "onFail": "stop|continue" }
+- { "kind": "if", "condition": { "value": "{{result}}", "op": "success|failed|equals|notEquals|contains|empty|notEmpty|greater|less", "compare": "..." }, "then": [steps], "else": [steps] }
+- { "kind": "setValue", "target": "form|var|app", "name": "token", "value": "{{login.data.token}}" }   (app values are kept on the phone)
+- { "kind": "message", "style": "success|error|info|toast", "title": "Saved", "text": "{{result.message ?? Done}}" }
+- { "kind": "confirm", "title": "Are you sure?", "text": "...", "okLabel": "Yes" }   (Cancel stops the workflow)
+- { "kind": "navigate", "screen": "<id>", "params": {} }, { "kind": "goBack" }, { "kind": "clearForm" }, { "kind": "refresh", "source": "<id>" }
+- { "kind": "wait", "seconds": 1 }, { "kind": "forEach", "list": "{{result.data}}", "as": "row", "steps": [...] }, { "kind": "stop", "text": "optional failure message" }
+- { "kind": "action", "run": <any onPress action> }
+Values use {{...}}: form.x, item.x, params.x, user.email, app.token, now, today, or a saved result: name.data.x, name.message, name.error, name.ok, name.status.
+"{{a ?? text}}" falls back to text. A field's onCheck result saved with saveAs (e.g. "old") can be used by buttons on the same screen.
 
 Components and their props:
 ${Object.entries(CATALOG)

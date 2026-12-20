@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 
 export type Job = {
@@ -11,7 +10,7 @@ export type Job = {
   schema_snapshot: unknown;
 };
 
-export type ProjectInfo = { slug: string; name: string; android_package: string; eas_project_id: string | null; branding: unknown; data_key: string };
+export type ProjectInfo = { slug: string; name: string; android_package: string; eas_project_id: string | null; branding: unknown };
 
 export async function claim(db: Pool): Promise<Job | undefined> {
   const r = await db.query<Job>(
@@ -27,12 +26,7 @@ export async function requeueStale(db: Pool): Promise<void> {
 }
 
 export async function project(db: Pool, id: string): Promise<ProjectInfo> {
-  // Apps send the data key to the built-in data API, so make sure there is one before building.
-  const r = await db.query<ProjectInfo>(
-    `UPDATE projects SET data_key = COALESCE(data_key, $2) WHERE id = $1
-     RETURNING slug, name, android_package, eas_project_id, branding, data_key`,
-    [id, `gd_${randomBytes(18).toString("base64url")}`],
-  );
+  const r = await db.query<ProjectInfo>("SELECT slug, name, android_package, eas_project_id, branding FROM projects WHERE id = $1", [id]);
   if (!r.rows[0]) throw new Error("app not found");
   return r.rows[0];
 }

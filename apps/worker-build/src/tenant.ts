@@ -18,7 +18,6 @@ export function tenantConfig(job: Job, p: ProjectInfo, apiUrl: string) {
     androidPackage: p.android_package,
     easProjectId: p.eas_project_id,
     apiUrl,
-    dataKey: p.data_key,
     orientation: resolveOrientation(target),
     supportsTablet: target.deviceType !== "phone",
     buildProperties: toBuildProperties(target),

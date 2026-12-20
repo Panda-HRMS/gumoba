@@ -9,6 +9,7 @@ const TestRequest = z.object({
   url: z.string().url().max(2000),
   headers: z.record(z.string().max(64), z.string().max(2000)).optional(),
   body: z.unknown().optional(),
+  timeoutMs: z.number().int().min(1000).max(60_000).optional(),
 });
 
 const MAX_BODY = 200_000;
@@ -36,7 +37,7 @@ export const toolController = () => ({
     const body = parse(TestRequest, req.body, reply);
     if (!body) return;
     const url = new URL(body.url);
-    if (url.protocol !== "https:") return { ok: false, error: "Use an https:// address. Android apps block plain http." };
+    if (url.protocol !== "https:" && url.protocol !== "http:") return { ok: false, error: "Use an https:// or http:// address." };
     try {
       const addrs = await lookup(url.hostname, { all: true });
       const allowPrivate = process.env.HTTP_TEST_ALLOW_PRIVATE === "true";
@@ -56,7 +57,7 @@ export const toolController = () => ({
 
     const started = Date.now();
     try {
-      const res = await fetch(url, { method: body.method, headers, body: payload, redirect: "manual", signal: AbortSignal.timeout(20_000) });
+      const res = await fetch(url, { method: body.method, headers, body: payload, redirect: "manual", signal: AbortSignal.timeout(body.timeoutMs ?? 20_000) });
       const text = (await res.text()).slice(0, MAX_BODY);
       let json: unknown;
       try {
@@ -74,7 +75,7 @@ export const toolController = () => ({
       };
     } catch (e) {
       const err = e as Error;
-      return { ok: false, error: err.name === "TimeoutError" ? "No answer within 20 seconds." : `Request failed: ${err.message}` };
+      return { ok: false, error: err.name === "TimeoutError" ? `No answer within ${Math.round((body.timeoutMs ?? 20_000) / 1000)} seconds.` : `Request failed: ${err.message}` };
     }
   },
 });

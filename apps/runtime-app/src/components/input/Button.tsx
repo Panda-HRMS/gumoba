@@ -6,10 +6,12 @@ import { bind } from "../../engine/bind";
 import { useForm } from "../../engine/form";
 import { useTheme } from "../../theme";
 import type { NodeProps } from "../../types";
+import { useWorkflow } from "../../workflow/useWorkflow";
 
 export function Button({ node, ctx }: NodeProps) {
   const t = useTheme();
   const run = useRunAction();
+  const runFlow = useWorkflow();
   const form = useForm();
   const [busy, setBusy] = useState(false);
   const variant = node.props?.variant ?? "primary";
@@ -19,15 +21,26 @@ export function Button({ node, ctx }: NodeProps) {
   const onPress = async () => {
     if (busy) return;
     setBusy(true);
+    form?.setBusy?.(true);
     Haptics.selectionAsync().catch(() => undefined);
-    await run(node.onPress, { ...ctx, form: form?.values ?? ctx.form });
-    if (node.onPress?.action === "createRecord") form?.reset();
-    setBusy(false);
+    try {
+      if (node.workflow) await runFlow(node.workflow, ctx);
+      else {
+        await run(node.onPress, { ...ctx, form: form?.values ?? ctx.form });
+        if (node.onPress?.action === "createRecord") form?.reset();
+      }
+    } finally {
+      setBusy(false);
+      form?.setBusy?.(false);
+    }
   };
 
   return (
     <Pressable
       onPress={onPress}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityState={{ busy, disabled: busy }}
       style={({ pressed }) => [
         {
           backgroundColor: solid ? color : "transparent",
@@ -42,7 +55,7 @@ export function Button({ node, ctx }: NodeProps) {
         node.style,
       ]}
     >
-      {busy ? (
+      {busy && (!node.workflow || (node.workflow.loading ?? "button") === "button") ? (
         <ActivityIndicator color={solid ? "#fff" : color} />
       ) : (
         <Text style={{ color: solid ? "#fff" : color, fontWeight: "600" }}>{String(bind(node.props?.label ?? "Button", ctx))}</Text>

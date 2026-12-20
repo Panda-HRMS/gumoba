@@ -9,7 +9,6 @@ export type ProjectRow = {
   target: unknown;
   schema: unknown;
   branding: unknown;
-  data_key?: string | null;
   published_at: Date | null;
   version: number;
   created_at: Date;
